@@ -3,6 +3,7 @@
 
 REPL (Read–Eval–Print Loop)
 loop { print_prompt(); read_line(); parse(); dispatch(); }
+- A REPL (Read-Eval-Print Loop) is an interactive programming environment that continuously reads user input, evaluates it, prints the result, and loops back for more input
 
 cd with no argument → goes to $HOME.
 
