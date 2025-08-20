@@ -5,6 +5,7 @@ enum Commands {
     Echo,
     Cd,
     Pwd,
+    Exit,
 }
 impl FromStr for Commands {
     type Err = ();
@@ -13,6 +14,7 @@ impl FromStr for Commands {
             "echo" => Ok(Commands::Echo),
             "cd" => Ok(Commands::Cd),
             "pwd" => Ok(Commands::Pwd),
+            "exit" => Ok(Commands::Exit),
             _ => Err(()),
         }
     }
@@ -26,21 +28,28 @@ fn main() {
 
     //  println!("args : {:?}", args);
     loop {
+        let mut input = String::new();
         print!("$ ");
         io::stdout().flush().unwrap();
 
         //handle input
-        let mut input = String::new();
-        io::stdin().read_line(&mut input).expect("failed");
-        print!("{0}", input);
-
-        parse_input(input);
+        match io::stdin().read_line(&mut input) {
+            Ok(_) => {
+                print!("{0}", input);
+                let cmd = parse_input(input);
+                process_cmd(cmd);
+            }
+            Err(err) => {
+                //writes to stderr instead of stdout like println
+                eprintln!("Error reading input :  {}", err);
+                break;
+            }
+        }
     }
 }
 
 fn parse_input(input: String) -> Cmd {
     let mut input_splited: Vec<String> = input.split_whitespace().map(|s| s.to_string()).collect();
-    println!("{:?}", input_splited);
 
     let cmd = Cmd {
         command: input_splited.remove(0),
@@ -49,29 +58,41 @@ fn parse_input(input: String) -> Cmd {
     cmd
 }
 
-fn process_cmd(c: Cmd) -> i32 {
-    match Commands::from_str(&c.command) {
-        Ok(Commands::Echo) => handle_echo(&c.args),
-        Ok(Commands::Cd) => handle_cd(&c.args),
-        Ok(Commands::Pwd) => handle_pwd(&c.args),
+// --the dispatcher
+fn process_cmd(cmd: Cmd) {
+    match Commands::from_str(&cmd.command) {
+        Ok(Commands::Exit) => handle_exit(),
+        Ok(Commands::Echo) => handle_echo(&cmd.args),
+        Ok(Commands::Cd) => handle_cd(&cmd.args),
+        Ok(Commands::Pwd) => handle_pwd(&cmd.args),
         _ => {
             println!("Commande not found");
-            1
         }
     }
 }
 
-fn handle_echo(args: &Vec<String>) -> i32 {
-    println!("{}", args.join(" "));
-    0
+fn handle_exit() {
+    std::process::exit(0);
 }
-fn handle_cd(args: &Vec<String>) -> i32 {
-    println!("{}", args.join(" "));
-    0
+fn handle_echo(args: &Vec<String>) {
+    let to_print = args.join(" ");
+
+    //remove the "
+    println!("{}", to_print.trim_matches('"'));
 }
-fn handle_pwd(args: &Vec<String>) -> i32 {
+fn handle_cd(args: &Vec<String>) {
     println!("{}", args.join(" "));
-    0
+}
+
+fn handle_pwd(_args: &Vec<String>) {
+    match std::env::current_dir() {
+        Ok(p) => {
+            if let Some(path) = p.to_str() {
+                println!("{}", path);
+            }
+        }
+        Err(err) => eprintln!("pwd error {}", err),
+    }
 }
 
 // -------- test
