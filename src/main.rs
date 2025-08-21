@@ -1,5 +1,5 @@
-// mod ls;
-// use ls::handle_ls;
+mod ls;
+use ls::handle_ls;
 use std::io::{self, Write};
 use std::path::PathBuf;
 use std::str::FromStr;
@@ -78,7 +78,7 @@ fn process_cmd(cmd: Cmd) {
         Ok(Commands::Echo) => handle_echo(&cmd.args),
         Ok(Commands::Cd) => handle_cd(&cmd.args),
         Ok(Commands::Pwd) => handle_pwd(&cmd.args),
-        //     Ok(Commands::Ls) => handle_ls(&cmd.args),
+        Ok(Commands::Ls) => handle_ls(&cmd.args),
         Ok(Commands::Rm) => handle_rm(&cmd.args),
         _ => {
             println!("Command '{}' not found", cmd.command);
@@ -124,8 +124,11 @@ fn handle_rm(args: &Vec<String>) {
     // /may be later handle multiple files
 
     if args.len() == 0 {
-        println!("rm: missing operand")
-    } else if args.len() >= 1 && args[0].starts_with("-") && args[0] != "-r" {
+        //is_empty()
+        println!("rm: missing operand");
+        return;
+    }
+    if args.len() >= 1 && args[0].starts_with("-") && args[0] != "-r" {
         println!("rm: invalid option -- {:?}", args[0]);
         return;
     } else {
@@ -141,12 +144,19 @@ fn handle_rm(args: &Vec<String>) {
                     let is_dir = path.is_dir();
                     let is_file = path.is_file();
 
-                    if let Err(er) = std::fs::remove_dir_all(path) {
-                        eprintln!("rm: failed to remove '{}': {}", arg, er);
-                    }
-
-                    if !is_dir && !is_file {
-                        println!("rm: cannot remove '{}': No such file or directory", arg);
+                    if is_file {
+                        if let Err(err) = std::fs::remove_file(&path) {
+                            eprintln!("rm: failed to remove '{}': {}", arg, err);
+                            continue;
+                        }
+                    } else if is_dir {
+                        if let Err(er) = std::fs::remove_dir_all(path) {
+                            eprintln!("rm: failed to remove '{}': {}", arg, er);
+                        }
+                    } else {
+                        // !is_dir && !is_file
+                        //In shells, errors should always go to stderr
+                        eprintln!("rm: cannot remove '{}': No such file or directory", arg);
                     }
                 }
             }
@@ -159,7 +169,7 @@ fn handle_rm(args: &Vec<String>) {
 
                 if is_dir {
                     // dir needs -r
-                    println!("rm: cannot remove '{}': Is a directory", arg);
+                    eprintln!("rm: cannot remove '{}': Is a directory", arg);
                 } else if is_file {
                     if let Err(err) = std::fs::remove_file(&path) {
                         eprintln!("rm: failed to remove '{}': {}", arg, err);
@@ -167,8 +177,9 @@ fn handle_rm(args: &Vec<String>) {
                     }
 
                     continue;
-                } else if !is_dir && !is_file {
-                    println!("rm: cannot remove '{}': No such file or directory", arg);
+                } else {
+                    //if !is_dir && !is_file {
+                    eprintln!("rm: cannot remove '{}': No such file or directory", arg);
                 }
             }
         }
@@ -176,6 +187,71 @@ fn handle_rm(args: &Vec<String>) {
 }
 
 // -------- test
+#[cfg(test)]
+mod tests_rm {
+    use super::*;
+    use std::fs::{self, File};
+    use std::path::PathBuf;
+    //cargo test -- --test-threads=1 //disable parallelism
+    fn setup_test_dir() -> PathBuf {
+        let dir = PathBuf::from("test_tmp");
+        if dir.exists() {
+            fs::remove_dir_all(&dir).unwrap();
+        }
+        fs::create_dir(&dir).unwrap();
+        dir
+    }
+
+    #[test]
+    fn test_rm_file() {
+        let dir = setup_test_dir();
+        let file_path = dir.join("file.txt");
+
+        File::create(&file_path).unwrap();
+        assert!(file_path.exists());
+
+        handle_rm(&vec![file_path.to_string_lossy().to_string()]);
+        assert!(!file_path.exists());
+    }
+
+    #[test]
+    fn test_rm_directory_without_r() {
+        let dir = setup_test_dir();
+        let subdir = dir.join("subdir");
+        fs::create_dir(&subdir).unwrap();
+        assert!(subdir.exists());
+
+        // should NOT remove without -r
+        handle_rm(&vec![subdir.to_string_lossy().to_string()]);
+        assert!(subdir.exists());
+    }
+
+    #[test]
+    fn test_rm_directory_with_r() {
+        let dir = setup_test_dir();
+        let subdir = dir.join("subdir");
+        fs::create_dir(&subdir).unwrap();
+        assert!(subdir.exists());
+
+        // should remove with -r
+        handle_rm(&vec![
+            "-r".to_string(),
+            subdir.to_string_lossy().to_string(),
+        ]);
+        assert!(!subdir.exists());
+    }
+
+    #[test]
+    fn test_rm_non_existent_file() {
+        let dir = setup_test_dir();
+        let fake_file = dir.join("nofile.txt");
+
+        // should not panic, just print error
+        handle_rm(&vec![fake_file.to_string_lossy().to_string()]);
+        assert!(!fake_file.exists());
+    }
+}
+
 #[cfg(test)]
 mod unitetest_parse_input {
     use super::*;
