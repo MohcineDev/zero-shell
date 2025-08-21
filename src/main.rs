@@ -1,6 +1,7 @@
-//mod ls;
+// mod ls;
 // use ls::handle_ls;
 use std::io::{self, Write};
+use std::path::PathBuf;
 use std::str::FromStr;
 enum Commands {
     Echo,
@@ -8,7 +9,9 @@ enum Commands {
     Pwd,
     Exit,
     Ls,
+    Rm,
 }
+
 impl FromStr for Commands {
     type Err = ();
     fn from_str(s: &str) -> Result<Self, Self::Err> {
@@ -18,14 +21,17 @@ impl FromStr for Commands {
             "pwd" => Ok(Commands::Pwd),
             "exit" => Ok(Commands::Exit),
             "ls" => Ok(Commands::Ls),
+            "rm" => Ok(Commands::Rm),
             _ => Err(()),
         }
     }
 }
+
 struct Cmd {
     command: String,
     args: Vec<String>,
 }
+
 fn main() {
     //  let args :Vec<String> = env::args().collect();
 
@@ -38,7 +44,6 @@ fn main() {
         //handle input
         match io::stdin().read_line(&mut input) {
             Ok(_) => {
-                print!("{}", input);
                 if let Some(cmd) = parse_input(input) {
                     process_cmd(cmd);
                 }
@@ -73,7 +78,8 @@ fn process_cmd(cmd: Cmd) {
         Ok(Commands::Echo) => handle_echo(&cmd.args),
         Ok(Commands::Cd) => handle_cd(&cmd.args),
         Ok(Commands::Pwd) => handle_pwd(&cmd.args),
-   //     Ok(Commands::Ls) => handle_ls(&cmd.args),
+        //     Ok(Commands::Ls) => handle_ls(&cmd.args),
+        Ok(Commands::Rm) => handle_rm(&cmd.args),
         _ => {
             println!("Command '{}' not found", cmd.command);
         }
@@ -89,10 +95,10 @@ fn handle_echo(args: &Vec<String>) {
     let to_print = args.join(" ");
 
     //remove the "
+    // println!("{}", to_print);
     println!("{}", to_print.trim_matches('"'));
 }
 fn handle_cd(args: &Vec<String>) {
-
     println!("000 : {:?}", args.get(0));
 
     let target = args.get(0).map(|s| s.as_str()).unwrap_or("/");
@@ -109,11 +115,65 @@ fn handle_pwd(_args: &Vec<String>) {
                 println!("{}", path);
             }
         }
+        //if something happend deleting directory moving
         Err(err) => eprintln!("pwd error {}", err),
     }
 }
 
+fn handle_rm(args: &Vec<String>) {
+    // /may be later handle multiple files
 
+    if args.len() == 0 {
+        println!("rm: missing operand")
+    } else if args.len() >= 1 && args[0].starts_with("-") && args[0] != "-r" {
+        println!("rm: invalid option -- {:?}", args[0]);
+        return;
+    } else {
+        let recursive = args[0] == "-r";
+        if recursive {
+            // if only -r is provided with no file or fodler
+            if args.len() == 1 {
+                println!("rm: missing operand");
+                return;
+            } else {
+                for arg in &args[1..] {
+                    let path = PathBuf::from(arg);
+                    let is_dir = path.is_dir();
+                    let is_file = path.is_file();
+
+                    if let Err(er) = std::fs::remove_dir_all(path) {
+                        eprintln!("rm: failed to remove '{}': {}", arg, er);
+                    }
+
+                    if !is_dir && !is_file {
+                        println!("rm: cannot remove '{}': No such file or directory", arg);
+                    }
+                }
+            }
+        } else {
+            //without -r
+            for arg in args {
+                let path = PathBuf::from(arg);
+                let is_dir = path.is_dir();
+                let is_file = path.is_file();
+
+                if is_dir {
+                    // dir needs -r
+                    println!("rm: cannot remove '{}': Is a directory", arg);
+                } else if is_file {
+                    if let Err(err) = std::fs::remove_file(&path) {
+                        eprintln!("rm: failed to remove '{}': {}", arg, err);
+                        continue;
+                    }
+
+                    continue;
+                } else if !is_dir && !is_file {
+                    println!("rm: cannot remove '{}': No such file or directory", arg);
+                }
+            }
+        }
+    }
+}
 
 // -------- test
 #[cfg(test)]

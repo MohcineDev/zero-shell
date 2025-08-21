@@ -3,11 +3,7 @@ use std::fs;
 use std::os::unix::fs::{FileTypeExt, MetadataExt, PermissionsExt};
 use std::time::{SystemTime, UNIX_EPOCH};
 use chrono::{DateTime, Local};
-
-
-
-
-
+ 
 
 pub fn handle_ls(args: &Vec<String>) {
     let mut show_all = false; // -- -a
