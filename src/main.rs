@@ -1,11 +1,13 @@
-use std::io::{self, Write, stdin, stdout};
+//mod ls;
+// use ls::handle_ls;
+use std::io::{self, Write};
 use std::str::FromStr;
-
 enum Commands {
     Echo,
     Cd,
     Pwd,
     Exit,
+    Ls,
 }
 impl FromStr for Commands {
     type Err = ();
@@ -15,6 +17,7 @@ impl FromStr for Commands {
             "cd" => Ok(Commands::Cd),
             "pwd" => Ok(Commands::Pwd),
             "exit" => Ok(Commands::Exit),
+            "ls" => Ok(Commands::Ls),
             _ => Err(()),
         }
     }
@@ -35,9 +38,10 @@ fn main() {
         //handle input
         match io::stdin().read_line(&mut input) {
             Ok(_) => {
-                print!("{0}", input);
-                let cmd = parse_input(input);
-                process_cmd(cmd);
+                print!("{}", input);
+                if let Some(cmd) = parse_input(input) {
+                    process_cmd(cmd);
+                }
             }
             Err(err) => {
                 //writes to stderr instead of stdout like println
@@ -48,14 +52,18 @@ fn main() {
     }
 }
 
-fn parse_input(input: String) -> Cmd {
+fn parse_input(input: String) -> Option<Cmd> {
     let mut input_splited: Vec<String> = input.split_whitespace().map(|s| s.to_string()).collect();
+
+    if input_splited.is_empty() {
+        return None;
+    }
 
     let cmd = Cmd {
         command: input_splited.remove(0),
         args: input_splited,
     };
-    cmd
+    Some(cmd)
 }
 
 // --the dispatcher
@@ -65,8 +73,9 @@ fn process_cmd(cmd: Cmd) {
         Ok(Commands::Echo) => handle_echo(&cmd.args),
         Ok(Commands::Cd) => handle_cd(&cmd.args),
         Ok(Commands::Pwd) => handle_pwd(&cmd.args),
+   //     Ok(Commands::Ls) => handle_ls(&cmd.args),
         _ => {
-            println!("Commande not found");
+            println!("Command '{}' not found", cmd.command);
         }
     }
 }
@@ -74,6 +83,8 @@ fn process_cmd(cmd: Cmd) {
 fn handle_exit() {
     std::process::exit(0);
 }
+
+// improve later
 fn handle_echo(args: &Vec<String>) {
     let to_print = args.join(" ");
 
@@ -81,7 +92,14 @@ fn handle_echo(args: &Vec<String>) {
     println!("{}", to_print.trim_matches('"'));
 }
 fn handle_cd(args: &Vec<String>) {
-    println!("{}", args.join(" "));
+
+    println!("000 : {:?}", args.get(0));
+
+    let target = args.get(0).map(|s| s.as_str()).unwrap_or("/");
+
+    if let Err(err) = std::env::set_current_dir(target) {
+        eprintln!("cd : {} {}", target, err);
+    }
 }
 
 fn handle_pwd(_args: &Vec<String>) {
@@ -95,6 +113,8 @@ fn handle_pwd(_args: &Vec<String>) {
     }
 }
 
+
+
 // -------- test
 #[cfg(test)]
 mod unitetest_parse_input {
@@ -103,31 +123,40 @@ mod unitetest_parse_input {
     #[test] // label the funciton as test to the compiler
     #[ignore]
     fn empty_cmd() {
-        assert_eq!("", parse_input("input".to_string()).command)
+        assert_eq!("", parse_input("input".to_string()).unwrap().command)
     }
 
     #[test]
     fn test_commande() {
-        assert_eq!("test", parse_input("test".to_string()).command)
+        assert_eq!("test", parse_input("test".to_string()).unwrap().command)
     }
     #[test]
     fn no_args() {
-        assert_eq!(0, parse_input("test".to_string()).args.len())
+        assert_eq!(0, parse_input("test".to_string()).unwrap().args.len())
     }
     #[test]
     fn one_arg() {
-        assert_eq!(1, parse_input("test one".to_string()).args.len())
+        assert_eq!(1, parse_input("test one".to_string()).unwrap().args.len())
     }
     #[test]
     fn multi_args() {
-        assert_eq!(3, parse_input("test one two three".to_string()).args.len())
+        assert_eq!(
+            3,
+            parse_input("test one two three".to_string())
+                .unwrap()
+                .args
+                .len()
+        )
     }
     #[test]
     #[ignore] // skip this  test
     fn quotes() {
         assert_eq!(
             2,
-            parse_input("test \"one two\" three".to_string()).args.len()
+            parse_input("test \"one two\" three".to_string())
+                .unwrap()
+                .args
+                .len()
         )
     }
 }
