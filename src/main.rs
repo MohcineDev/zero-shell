@@ -99,7 +99,6 @@ fn handle_echo(args: &Vec<String>) {
     println!("{}", to_print.trim_matches('"'));
 }
 fn handle_cd(args: &Vec<String>) {
-    println!("000 : {:?}", args.get(0));
 
     let target = args.get(0).map(|s| s.as_str()).unwrap_or("/");
 

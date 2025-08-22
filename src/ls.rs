@@ -12,7 +12,6 @@ pub fn handle_ls(args: &Vec<String>) {
     let mut classify = false; // -F
     let mut paths: Vec<&str> = Vec::new();
 
-    println!("from ls {:?}", args);
     /*
 
     -fal
@@ -38,6 +37,7 @@ pub fn handle_ls(args: &Vec<String>) {
             paths.push(&arg);
         }
     }
+    // no path use .
     if paths.is_empty() {
         paths.push("."); // current dir
     }
@@ -61,8 +61,8 @@ pub fn handle_ls(args: &Vec<String>) {
             }
             continue;
         }
-
         // dir
+        // Returns an iterator over the entries within a directory.
         let entries = match fs::read_dir(path) {
             Ok(e) => e,
             Err(err) => {
@@ -70,6 +70,13 @@ pub fn handle_ls(args: &Vec<String>) {
                 return;
             }
         };
+
+        let mut list = Vec::new();
+        let mut long_items: Vec<(String, fs::Metadata)> = Vec::new();
+
+        /*
+        ".", ".." Those two entries aren’t real directory entries on modern Unix-like filesystems — they’re “virtual” entries the kernel provides for navigation. The ls program prints them manually when -a is used.
+         */
 
         for entry in entries {
             if let Ok(entry) = entry {
@@ -86,7 +93,9 @@ pub fn handle_ls(args: &Vec<String>) {
                 };
 
                 if long_fmt {
-                    print_ls_info(&file_name_str, &metadata, classify);
+                    // push to sort
+                    long_items.push((file_name_str.to_string(), metadata));
+                    // print_ls_info(&file_name_str, &metadata, classify);
                 } else {
                     let mut name = file_name_str.to_string();
                     if classify {
@@ -107,13 +116,75 @@ pub fn handle_ls(args: &Vec<String>) {
                             //checks “does this file have any execute permissions (owner, group, or others)”
                             // /means there is an exec permission =+> it's an executalble file 755
                             name.push('*');
+                        } else if metadata.file_type().is_symlink() {
+                            name.push('@');
                         }
                     }
-                    println!("{}", file_name_str)
+                    list.push(name);
+                    // print!("{}", file_name_str)
                 }
             }
         }
+        if show_all && classify {
+            list.push("./".to_string());
+            list.push("../".to_string());
+        } else if show_all {
+            list.push(".".to_string());
+            list.push("..".to_string());
+            if let Ok(meta) = std::fs::metadata(".") {
+                long_items.push((".".to_string(), meta));
+            }
+            if let Ok(meta) = std::fs::metadata("..") {
+                long_items.push(("..".to_string(), meta));
+            }
+        }
+
+        if long_fmt {
+            long_items.sort_by(|a, b| a.0.cmp(&b.0));
+            for (n, m) in long_items {
+                print_ls_info(&n, &m, classify);
+            }
+        } else {
+            list.sort();
+            print_entries(list);
+        }
     }
+}
+
+use terminal_size::{Width, terminal_size};
+
+fn print_entries(entries: Vec<String>) {
+    // Get terminal width, fallback to 80 if unknown
+    let term_width: usize = if let Some((Width(w), _)) = terminal_size() {
+        w as usize
+    } else {
+        80
+    };
+
+    let mut line_len = 0;
+
+    for entry in entries {
+        let mut n = String::new();
+        if entry.contains(" ") {
+            n.push('\'');
+            n.push_str(&entry);
+            n.push('\'');
+        } else {
+             n = entry.clone();
+        }
+        let entry_len = n.len() + 2;
+
+        if line_len + entry_len > term_width {
+            // too long, wrap to new line
+            println!();
+            line_len = 0;
+        }
+
+        print!("{}  ", n);
+        line_len += entry_len;
+    }
+
+    println!();
 }
 
 fn print_ls_info(name: &str, metadata: &fs::Metadata, classify: bool) {
@@ -125,7 +196,6 @@ fn print_ls_info(name: &str, metadata: &fs::Metadata, classify: bool) {
         'l'
     } else if metadata.file_type().is_char_device() {
         //Returns true if this file type is a char device.
-
         'c'
     } else if metadata.file_type().is_block_device() {
         //Returns true if this file type is a block device.
@@ -162,7 +232,6 @@ fn print_ls_info(name: &str, metadata: &fs::Metadata, classify: bool) {
     let datetime: DateTime<Local> = modified.into();
     let time_str = datetime.format("%b %e %H:%M").to_string();
 
-    
     let mut file_name = name.to_string();
     // dir and exec
     if classify {
@@ -171,13 +240,13 @@ fn print_ls_info(name: &str, metadata: &fs::Metadata, classify: bool) {
         } else if mode & 0o111 != 0 {
             file_name.push('*');
             //raccourci
-        }else if metadata.file_type().is_symlink(){
+        } else if metadata.file_type().is_symlink() {
             file_name.push('@');
         }
     }
 
     //using nix crate
-    // let user = nix::unistd::User::from_uid(uid.into())
+    // let user = nix::unistd:: User::from_uid(uid.into())
     //     .ok()
     //     .flatten()
     //     .map(|u| u.name)
@@ -198,4 +267,8 @@ fn print_ls_info(name: &str, metadata: &fs::Metadata, classify: bool) {
         "{}{} {:>3} {:<8} {:<8} {:>8} {} {}",
         file_type, perms, nlink, uid, gid, size, time_str, file_name
     );
+    // println!(
+    //     "{}{} {:>3} {:<8} {:<8} {:>8} {} {}",
+    //     file_type, perms, nlink, uid, gid, size, time_str, file_name
+    // );
 }
