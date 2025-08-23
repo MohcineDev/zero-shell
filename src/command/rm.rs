@@ -3,8 +3,7 @@ use std::path::PathBuf;
 pub fn rm(args: &Vec<String>) {
     // /may be later handle multiple files
 
-    if args.len() == 0 {
-        //is_empty()
+    if args.is_empty(){
         println!("rm: missing operand");
         return;
     }
@@ -21,7 +20,7 @@ pub fn rm(args: &Vec<String>) {
             } else {
                 for arg in &args[1..] {
                     if arg == "." || arg == ".." {
-                        eprintln!("rm refusing to remove '.' or '..' directory");
+                        eprintln!("rm refusing to remove '.' or '..' directory: skipping '.'");
                         continue;
                     }
                     let path = PathBuf::from(arg);
