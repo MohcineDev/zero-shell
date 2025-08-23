@@ -27,6 +27,9 @@ impl Input {
             }
         }
 
+
+        
+
         if !current.is_empty() {
             args.push(current);
         }
