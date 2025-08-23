@@ -1,5 +1,7 @@
- 
 use zero_shell::*;
+
+// zid hada f toml rah gla3to dali des errors
+// users = "0.11.0"
 
 fn main() {
     print_welcome_msg();

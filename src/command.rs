@@ -31,8 +31,9 @@ impl FromStr for Command {
     type Err = String;
     fn from_str(input: &str) -> Result<Self, Self::Err> {
         let args = Input::new(String::from(input));
-     
-     
+
+        println!("{:?}", args);
+
         match args.command.as_str() {
             "exit" => Ok(Command::Exit),
             "pwd" => Ok(Command::Pwd),

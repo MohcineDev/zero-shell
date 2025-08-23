@@ -1,10 +1,9 @@
 use std::fs;
 pub fn mkdir(paths: Vec<String>) {
     for path in paths {
-        match fs::create_dir(&path) {
-            Ok(dir) => println!("Directory {:?} created succesfully", dir),
-
-            Err(_) => println!("Error: creating new directory"),
+        match fs::create_dir(&path.trim()) {
+            Ok(_) => println!("Directory {:?} created succesfully", path.trim()),
+            Err(err) => println!("Error: creating new directory: {}", err),
         }
     }
 }

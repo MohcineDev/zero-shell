@@ -6,7 +6,7 @@ pub fn cat(input: &str) {
     if path.is_dir() {
         println!("Error: {:?} is not a valid file", input)
     } else if let Some(_) = path.extension() {
-        match fs::read_to_string(input) {
+        match fs::read_to_string(path) {
             Ok(content) => println!("{}", content),
             Err(_) => println!("Error: No such file or directory"),
         }

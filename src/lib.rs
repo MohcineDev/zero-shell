@@ -17,14 +17,17 @@ pub use command::rm::*;
 pub mod args;
 pub use args::*;
 
+pub mod helpers;
+pub use helpers::*;
+
 pub fn print_propmt() {
     match std::env::current_dir() {
         Ok(current_dir) => {
             let path = current_dir.display().to_string();
             let path_parts: Vec<&str> = path.split("/").collect();
-            print!("-> {}: ", path_parts[path_parts.len() - 1]);
+            print!("~{} $ ", path_parts[path_parts.len() - 1]);
         }
-        Err(_) => print!("Error: Failed to print propmt!"),
+        Err(_) => print!("Error: Failed to print propmt"),
     }
 
     io::stdout().flush().unwrap();
@@ -37,13 +40,8 @@ pub fn print_welcome_msg() {
 pub fn read_input() -> String {
     let mut input: String = String::new();
 
-    match io::stdin().read_line(&mut input) {
-        Ok(_) => {},
-
-        Err(err) => {
-            //writes to stderr instead of stdout like println
-            eprintln!("Error reading input :  {}", err);
-        }
+    if let Err(err) = io::stdin().read_line(&mut input) {
+        eprintln!("Error: reading input :  {}", err);
     }
 
     input
@@ -55,7 +53,7 @@ pub fn process_command(input: &str) {
     // println!("command: {:?}", command);
 
     match command {
-        Ok(Command::Pwd) => _=pwd(0),
+        Ok(Command::Pwd) => pwd(),
         Ok(Command::Exit) => exit(),
         Ok(Command::Rm(paths)) => rm(&paths),
         Ok(Command::Mv(paths)) => mv(&paths[0..paths.len() - 1], &paths[paths.len() - 1]),
@@ -64,7 +62,8 @@ pub fn process_command(input: &str) {
         Ok(Command::Echo(args)) => echo(&args),
         Ok(Command::Cat(args)) => cat(&args[0]),
         Ok(Command::Cd(args)) => cd(&args),
-        Ok(Command::Ls(args)) => ls(&args),
+        // Ok(Command::Ls(args)) => ls(&args),
+        Ok(Command::Ls(args)) => (),
         Err(err) => println!("Error: {}", err),
     }
 }
