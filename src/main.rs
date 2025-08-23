@@ -38,14 +38,31 @@ fn main() {
     //  println!("args : {:?}", args);
     loop {
         let mut input = String::new();
-        print!("$ ");
+
+        let mut path = "";
+
+        match std::env::current_dir() {
+            Ok(p) => {
+                if let Some(z) = p.to_str() {
+                    path = z
+                }
+            }
+            //if something happend deleting directory moving
+            Err(err) => eprintln!("pwd error {}", err),
+        }
+        print!("{} $ ", path);
+        //Flushes this output stream, ensuring that all intermediately buffered contents reach their destination.
         io::stdout().flush().unwrap();
 
         //handle input
         match io::stdin().read_line(&mut input) {
             Ok(_) => {
+                input = input.trim_end().to_string();
+
                 if let Some(cmd) = parse_input(input) {
                     process_cmd(cmd);
+                } else {
+                    println!("syntax error");
                 }
             }
             Err(err) => {
@@ -58,17 +75,60 @@ fn main() {
 }
 
 fn parse_input(input: String) -> Option<Cmd> {
-    let mut input_splited: Vec<String> = input.split_whitespace().map(|s| s.to_string()).collect();
+    // let mut input_splited: Vec<String> = input.split_whitespace().map(|s| s.to_string()).collect();
 
-    if input_splited.is_empty() {
-        return None;
+    // if input_splited.is_empty() {
+    //     return None;
+    // }
+    // let cmd = input_splited.remove(0);
+    // let mut args: Vec<String> = Vec::new();
+    // for a in &input_splited {
+    //     if a.starts_with("\"") && !a.ends_with("\"") || !a.starts_with("\"") && a.ends_with("\"") {
+    //         return None;
+    //     } else if a.starts_with("\"") && a.ends_with("\"") {
+    //         args.push(a.trim_matches('"').to_string());
+    //     } else {
+    //         args.push(a.trim_matches('"').to_string());
+    //     }
+    // }
+    // println!("args : {:?} {}", args, cmd);
+    // let cmd = Cmd { command: cmd, args };
+    // Some(cmd)
+
+    let mut args: Vec<String> = Vec::new();
+    let mut current = String::new();
+    let mut in_quotes = false;
+
+    for c in input.chars() {
+        match c {
+            '"' => {
+                in_quotes = !in_quotes;
+            }
+            ' ' | '\t' if !in_quotes => {
+                if !current.is_empty() {
+                    args.push(current.clone());
+                    current.clear();
+                }
+            }
+            _ => {
+                current.push(c);
+            }
+        }
     }
 
-    let cmd = Cmd {
-        command: input_splited.remove(0),
-        args: input_splited,
-    };
-    Some(cmd)
+    if in_quotes {
+        // still open quote
+        return None;
+    }
+    if !current.is_empty() {
+        args.push(current);
+    }
+
+    if args.is_empty() {
+        return None;
+    }
+    let cmd = args.remove(0);
+    Some(Cmd { command: cmd, args })
 }
 
 // --the dispatcher
@@ -81,7 +141,7 @@ fn process_cmd(cmd: Cmd) {
         Ok(Commands::Ls) => handle_ls(&cmd.args),
         Ok(Commands::Rm) => handle_rm(&cmd.args),
         _ => {
-            println!("Command '{}' not found", cmd.command);
+            println!("----------- Command '{}' not found", cmd.command);
         }
     }
 }
@@ -99,7 +159,6 @@ fn handle_echo(args: &Vec<String>) {
     println!("{}", to_print.trim_matches('"'));
 }
 fn handle_cd(args: &Vec<String>) {
-
     let target = args.get(0).map(|s| s.as_str()).unwrap_or("/");
 
     if let Err(err) = std::env::set_current_dir(target) {
@@ -139,6 +198,10 @@ fn handle_rm(args: &Vec<String>) {
                 return;
             } else {
                 for arg in &args[1..] {
+                    if arg == "." || arg == ".." {
+                        eprintln!("rm refusing to remove '.' or '..' directory");
+                        continue;
+                    }
                     let path = PathBuf::from(arg);
                     let is_dir = path.is_dir();
                     let is_file = path.is_file();
