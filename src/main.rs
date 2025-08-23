@@ -41,16 +41,16 @@ fn main() {
 
         let mut path = "";
 
-        match std::env::current_dir() {
-            Ok(p) => {
-                if let Some(z) = p.to_str() {
-                    path = z
-                }
-            }
-            //if something happend deleting directory moving
-            Err(err) => eprintln!("pwd error {}", err),
-        }
-        print!("{} $ ", path);
+        // match std::env::current_dir() {
+        //     Ok(p) => {
+        //         if let Some(z) = p.to_str() {
+        //             path = z
+        //         }
+        //     }
+        //     //if something happend deleting directory moving
+        //     Err(err) => eprintln!("pwd error {}", err),
+        // }
+        print!("$ ");
         //Flushes this output stream, ensuring that all intermediately buffered contents reach their destination.
         io::stdout().flush().unwrap();
 
@@ -137,7 +137,7 @@ fn process_cmd(cmd: Cmd) {
         Ok(Commands::Exit) => handle_exit(),
         Ok(Commands::Echo) => handle_echo(&cmd.args),
         Ok(Commands::Cd) => handle_cd(&cmd.args),
-        Ok(Commands::Pwd) => handle_pwd(&cmd.args),
+        Ok(Commands::Pwd) => handle_pwd(),
         Ok(Commands::Ls) => handle_ls(&cmd.args),
         Ok(Commands::Rm) => handle_rm(&cmd.args),
         _ => {
@@ -148,24 +148,29 @@ fn process_cmd(cmd: Cmd) {
 
 fn handle_exit() {
     std::process::exit(0);
+    //    process::exit(0x0100);
 }
 
 // improve later
-fn handle_echo(args: &Vec<String>) {
-    let to_print = args.join(" ");
+fn handle_echo(args: &Vec<String>) { 
+    let output = args
+        .into_iter()
+        .map(|arg| arg.trim_matches(['\'', '\"']).to_owned())
+        .collect::<Vec<String>>()
+        .join(" ");
 
-    //remove the "
-    // println!("{}", to_print);
-    println!("{}", to_print.trim_matches('"'));
-}
+    println!("{}", output)
+} 
+
 fn handle_cd(args: &Vec<String>) {
-    let target = args.get(0).map(|s| s.as_str()).unwrap_or("/");
+    let target = args.get(0).map(|s| s.as_str()).unwrap_or("/home");
 
     if let Err(err) = std::env::set_current_dir(target) {
         eprintln!("cd : {} {}", target, err);
     }
 }
 
+/*
 fn handle_pwd(_args: &Vec<String>) {
     match std::env::current_dir() {
         Ok(p) => {
@@ -177,6 +182,16 @@ fn handle_pwd(_args: &Vec<String>) {
         Err(err) => eprintln!("pwd error {}", err),
     }
 }
+*/
+pub fn handle_pwd() {
+    match std::env::current_dir() {
+        Ok(current_dir) => {
+            println!("{}", current_dir.display().to_string());
+        }
+        Err(_) => print!("Error: Error getting the curent directory"),
+    }
+}
+
 
 fn handle_rm(args: &Vec<String>) {
     // /may be later handle multiple files
