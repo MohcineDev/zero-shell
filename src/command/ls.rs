@@ -3,8 +3,9 @@ use chrono::{DateTime, Local};
 use std::fs;
 use std::os::unix::fs::{FileTypeExt, MetadataExt, PermissionsExt};
 use std::time::UNIX_EPOCH;
+use terminal_size::{Width, terminal_size};
 
-pub fn handle_ls(args: &Vec<String>) {
+pub fn ls(args: &Vec<String>) {
     let mut show_all = false; // -- -a
     let mut long_fmt = false; // -l
 
@@ -128,12 +129,6 @@ pub fn handle_ls(args: &Vec<String>) {
         if show_all && classify {
             list.push("./".to_string());
             list.push("../".to_string());
-            if let Ok(meta) = std::fs::metadata(".") {
-                long_items.push((".".to_string(), meta));
-            }
-            if let Ok(meta) = std::fs::metadata("..") {
-                long_items.push(("..".to_string(), meta));
-            }
         } else if show_all {
             list.push(".".to_string());
             list.push("..".to_string());
@@ -157,8 +152,6 @@ pub fn handle_ls(args: &Vec<String>) {
     }
 }
 
-use terminal_size::{Width, terminal_size};
-
 fn print_entries(entries: Vec<String>) {
     // Get terminal width, fallback to 80 if unknown
     let term_width: usize = if let Some((Width(w), _)) = terminal_size() {
@@ -176,7 +169,7 @@ fn print_entries(entries: Vec<String>) {
             n.push_str(&entry);
             n.push('\'');
         } else {
-             n = entry.clone();
+            n = entry.clone();
         }
         let entry_len = n.len() + 2;
 
@@ -269,7 +262,6 @@ fn print_ls_info(name: &str, metadata: &fs::Metadata, classify: bool) {
     // print!("{}{} {:>5} {} ", file_type, perms, size, secs);
 
     //{:<8} → left-align in a width of 8
-    //TODO: get user and group name
     println!(
         "{}{} {:>3} {:<8} {:<8} {:>8} {} {}",
         file_type, perms, nlink, uid, gid, size, time_str, file_name
