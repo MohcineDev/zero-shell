@@ -4,6 +4,7 @@ use std::fs;
 use std::os::unix::fs::{FileTypeExt, MetadataExt, PermissionsExt};
 use std::time::UNIX_EPOCH;
 use terminal_size::{Width, terminal_size};
+use users::{get_user_by_uid, get_group_by_gid};
 
 pub fn ls(args: &Vec<String>) {
     let mut show_all = false; // -- -a
@@ -126,10 +127,7 @@ pub fn ls(args: &Vec<String>) {
                 }
             }
         }
-        if show_all && classify {
-            list.push("./".to_string());
-            list.push("../".to_string());
-        } else if show_all {
+        if show_all {
             list.push(".".to_string());
             list.push("..".to_string());
             if let Ok(meta) = std::fs::metadata(".") {
@@ -139,6 +137,11 @@ pub fn ls(args: &Vec<String>) {
                 long_items.push(("..".to_string(), meta));
             }
         }
+
+        if show_all && classify {
+            list.push("./".to_string());
+            list.push("../".to_string()); 
+        }   
 
         if long_fmt {
             long_items.sort_by(|a, b| a.0.cmp(&b.0));
@@ -186,18 +189,14 @@ fn print_entries(entries: Vec<String>) {
     println!();
 }
 
-fn print_ls_info(name: &str, metadata: &fs::Metadata, classify: bool) {
-    //Returns true if this metadata is for a directory.
+fn print_ls_info(name: &str, metadata: &fs::Metadata, classify: bool) { 
     let file_type = if metadata.is_dir() {
         'd'
-    } else if metadata.file_type().is_symlink() {
-        //Tests whether this file type represents a symbolic link
+    } else if metadata.file_type().is_symlink() { 
         'l'
-    } else if metadata.file_type().is_char_device() {
-        //Returns true if this file type is a char device.
+    } else if metadata.file_type().is_char_device() { 
         'c'
-    } else if metadata.file_type().is_block_device() {
-        //Returns true if this file type is a block device.
+    } else if metadata.file_type().is_block_device() { 
         'b'
     } else {
         '-'
@@ -244,30 +243,18 @@ fn print_ls_info(name: &str, metadata: &fs::Metadata, classify: bool) {
         }
     }
 
-    //using nix crate
-    // let user = nix::unistd:: User::from_uid(uid.into())
-    //     .ok()
-    //     .flatten()
-    //     .map(|u| u.name)
-    //     .unwrap_or(uid.to_string());
-    // //groups
-    // let group = nix::unistd::Group::from_gid(gid.into())
-    //     .ok()
-    //     .flatten()
-    //     .map(|g| g.name)
-    //     .unwrap_or(gid.to_string());
+  let user_name = get_user_by_uid(uid)
+            .map(|user| user.name().to_string_lossy().into_owned())
+            .unwrap_or_else(|| uid.to_string()); // Fallback to UID if not found
 
-    // let secs = modified.duration_since(UNIX_EPOCH).unwrap().as_secs();
-
-    // print!("{}{} {:>5} {} ", file_type, perms, size, secs);
-
+        // Get group name by GID
+        let group_name = get_group_by_gid(gid)
+            .map(|group| group.name().to_string_lossy().into_owned())
+            .unwrap_or_else(|| gid.to_string()); // Fallback to GID if not found
     //{:<8} → left-align in a width of 8
     println!(
         "{}{} {:>3} {:<8} {:<8} {:>8} {} {}",
-        file_type, perms, nlink, uid, gid, size, time_str, file_name
+        file_type, perms, nlink, user_name, group_name, size, time_str, file_name
     );
-    // println!(
-    //     "{}{} {:>3} {:<8} {:<8} {:>8} {} {}",
-    //     file_type, perms, nlink, uid, gid, size, time_str, file_name
-    // );
+    
 }

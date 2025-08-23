@@ -3,16 +3,16 @@ use std::io::{self, Write};
 pub mod command;
 pub use command::*;
 
-pub use command::pwd::*;
-pub use command::exit::*;
-pub use command::rm::*;
-pub use command::mv::*;
-pub use command::mkdir::*;
-pub use command::cp::*;
-pub use command::echo::*;
 pub use command::cat::*;
 pub use command::cd::*;
+pub use command::cp::*;
+pub use command::echo::*;
+pub use command::exit::*;
 pub use command::ls::*;
+pub use command::mkdir::*;
+pub use command::mv::*;
+pub use command::pwd::*;
+pub use command::rm::*;
 
 pub mod args;
 pub use args::*;
@@ -36,9 +36,15 @@ pub fn print_welcome_msg() {
 
 pub fn read_input() -> String {
     let mut input: String = String::new();
-    io::stdin()
-        .read_line(&mut input)
-        .expect("Error: failed to read in input, please try agin!");
+
+    match io::stdin().read_line(&mut input) {
+        Ok(_) => {},
+
+        Err(err) => {
+            //writes to stderr instead of stdout like println
+            eprintln!("Error reading input :  {}", err);
+        }
+    }
 
     input
 }
@@ -49,7 +55,7 @@ pub fn process_command(input: &str) {
     // println!("command: {:?}", command);
 
     match command {
-        Ok(Command::Pwd) => pwd(),
+        Ok(Command::Pwd) => _=pwd(0),
         Ok(Command::Exit) => exit(),
         Ok(Command::Rm(paths)) => rm(&paths),
         Ok(Command::Mv(paths)) => mv(&paths[0..paths.len() - 1], &paths[paths.len() - 1]),
@@ -60,6 +66,5 @@ pub fn process_command(input: &str) {
         Ok(Command::Cd(args)) => cd(&args),
         Ok(Command::Ls(args)) => ls(&args),
         Err(err) => println!("Error: {}", err),
-       
     }
 }
