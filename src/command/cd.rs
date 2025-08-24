@@ -1,5 +1,6 @@
-use crate::helpers::get_current_dir;
 use std::env;
+
+use crate::pwd;
 
 pub fn cd(args: &Vec<String>) {
     if args.len() > 1 {
@@ -8,10 +9,9 @@ pub fn cd(args: &Vec<String>) {
     }
     println!("args : {:?}", args);
     // let mut prev_location: Option<String> = None;
-    let dist = args.get(0).map(|s| s.trim());
+    let dist = args.get(0).map(|s| s.as_str());
 
-    let curr = get_current_dir();
-    println!("{}", curr);
+    let curr = pwd(1);
     let default = env::var("HOME").unwrap_or("/home".to_string());
 
     let target = match dist {

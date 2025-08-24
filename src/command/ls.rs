@@ -4,7 +4,7 @@ use std::fs;
 use std::os::unix::fs::{FileTypeExt, MetadataExt, PermissionsExt};
 use std::time::UNIX_EPOCH;
 use terminal_size::{Width, terminal_size};
-use users::{get_group_by_gid, get_user_by_uid};
+use users::{get_user_by_uid, get_group_by_gid};
 
 pub fn ls(args: &Vec<String>) {
     let mut show_all = false; // -- -a
@@ -79,6 +79,7 @@ pub fn ls(args: &Vec<String>) {
         /*
         ".", ".." Those two entries aren’t real directory entries on modern Unix-like filesystems — they’re “virtual” entries the kernel provides for navigation. The ls program prints them manually when -a is used.
          */
+
         for entry in entries {
             if let Ok(entry) = entry {
                 let file_name = entry.file_name();
@@ -139,8 +140,8 @@ pub fn ls(args: &Vec<String>) {
 
         if show_all && classify {
             list.push("./".to_string());
-            list.push("../".to_string());
-        }
+            list.push("../".to_string()); 
+        }   
 
         if long_fmt {
             long_items.sort_by(|a, b| a.0.cmp(&b.0));
@@ -188,14 +189,14 @@ fn print_entries(entries: Vec<String>) {
     println!();
 }
 
-fn print_ls_info(name: &str, metadata: &fs::Metadata, classify: bool) {
+fn print_ls_info(name: &str, metadata: &fs::Metadata, classify: bool) { 
     let file_type = if metadata.is_dir() {
         'd'
-    } else if metadata.file_type().is_symlink() {
+    } else if metadata.file_type().is_symlink() { 
         'l'
-    } else if metadata.file_type().is_char_device() {
+    } else if metadata.file_type().is_char_device() { 
         'c'
-    } else if metadata.file_type().is_block_device() {
+    } else if metadata.file_type().is_block_device() { 
         'b'
     } else {
         '-'
@@ -242,18 +243,18 @@ fn print_ls_info(name: &str, metadata: &fs::Metadata, classify: bool) {
         }
     }
 
-    let user_name = get_user_by_uid(uid)
-        .map(|user| user.name().to_string_lossy().into_owned())
-        .unwrap_or_else(|| uid.to_string()); // Fallback to UID if not found
+  let user_name = get_user_by_uid(uid)
+            .map(|user| user.name().to_string_lossy().into_owned())
+            .unwrap_or_else(|| uid.to_string()); // Fallback to UID if not found
 
-    // Get group name by GID
-    let group_name = get_group_by_gid(gid)
-        .map(|group| group.name().to_string_lossy().into_owned())
-        .unwrap_or_else(|| gid.to_string()); // Fallback to GID if not found
-
+        // Get group name by GID
+        let group_name = get_group_by_gid(gid)
+            .map(|group| group.name().to_string_lossy().into_owned())
+            .unwrap_or_else(|| gid.to_string()); // Fallback to GID if not found
     //{:<8} → left-align in a width of 8
     println!(
         "{}{} {:>3} {:<8} {:<8} {:>8} {} {}",
         file_type, perms, nlink, user_name, group_name, size, time_str, file_name
     );
+    
 }
