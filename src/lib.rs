@@ -39,9 +39,21 @@ pub fn print_welcome_msg() {
 
 pub fn read_input() -> String {
     let mut input: String = String::new();
+    loop {
+        if !input.is_empty() {
+            print!("> ");
+        }
+        let mut line = String::new();
+    io::stdout().flush().unwrap();
+        if let Err(err) = io::stdin().read_line(&mut line) {
+            eprintln!("Error: reading input :  {}", err);
+        }
+        input.push_str(&line);
+        let quote_c = input.chars().filter(|&s| s == '"').count();
 
-    if let Err(err) = io::stdin().read_line(&mut input) {
-        eprintln!("Error: reading input :  {}", err);
+        if quote_c % 2 == 0 {
+            break;
+        }
     }
 
     input
