@@ -3,11 +3,11 @@ use std::env;
 use crate::pwd;
 
 pub fn cd(args: &Vec<String>) {
+    // println!("cd args : {:?}", args);
     if args.len() > 1 {
         eprintln!("cd: too many args");
         return;
-    }
-    println!("args : {:?}", args);
+    } 
     // let mut prev_location: Option<String> = None;
     let dist = args.get(0).map(|s| s.as_str());
 

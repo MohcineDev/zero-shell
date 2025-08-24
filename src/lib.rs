@@ -53,7 +53,7 @@ pub fn process_command(input: &str) {
     // println!("command: {:?}", command);
 
     match command {
-        Ok(Command::Pwd) =>_=pwd(0),
+        Ok(Command::Pwd) => _ = pwd(0),
         Ok(Command::Exit) => exit(),
         Ok(Command::Rm(paths)) => rm(&paths),
         Ok(Command::Mv(paths)) => mv(&paths[0..paths.len() - 1], &paths[paths.len() - 1]),

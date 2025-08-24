@@ -77,7 +77,7 @@ impl FromStr for Command {
                     Err(format!("mkdir command requires an argument"))
                 }
             }
-            _ => Err(format!("Command '<name>' not found")),
+            _ => Err(format!("Command '{}' not found", args.command)),
         }
     }
 }

@@ -5,6 +5,7 @@ use std::os::unix::fs::{FileTypeExt, MetadataExt, PermissionsExt};
 use std::time::UNIX_EPOCH;
 use terminal_size::{Width, terminal_size};
 use users::{get_user_by_uid, get_group_by_gid};
+  use colored::Colorize;
 
 pub fn ls(args: &Vec<String>) {
     let mut show_all = false; // -- -a
@@ -43,8 +44,7 @@ pub fn ls(args: &Vec<String>) {
     if paths.is_empty() {
         paths.push("."); // current dir
     }
-    for path in paths {
-        //ls: invalid option -- '4'
+    for path in paths { 
         //Given a path, queries the file system to get information about a file, directory, etc
         let metadata = match fs::metadata(path) {
             Ok(m) => m,
@@ -127,7 +127,11 @@ pub fn ls(args: &Vec<String>) {
                 }
             }
         }
-        if show_all {
+         if show_all && classify {
+            list.push("./".to_string());
+            list.push("../".to_string()); 
+        }   
+        else if show_all {
             list.push(".".to_string());
             list.push("..".to_string());
             if let Ok(meta) = std::fs::metadata(".") {
@@ -136,14 +140,17 @@ pub fn ls(args: &Vec<String>) {
             if let Ok(meta) = std::fs::metadata("..") {
                 long_items.push(("..".to_string(), meta));
             }
-        }
-
-        if show_all && classify {
-            list.push("./".to_string());
-            list.push("../".to_string()); 
-        }   
+        } 
 
         if long_fmt {
+            if show_all { 
+                if let Ok(meta) = std::fs::metadata(".") {
+                    long_items.push((".".to_string(), meta));
+                }
+                if let Ok(meta) = std::fs::metadata("..") {
+                    long_items.push(("..".to_string(), meta));
+                }
+            } 
             long_items.sort_by(|a, b| a.0.cmp(&b.0));
             for (n, m) in long_items {
                 print_ls_info(&n, &m, classify);
@@ -182,7 +189,7 @@ fn print_entries(entries: Vec<String>) {
             line_len = 0;
         }
 
-        print!("{}  ", n);
+        print!("{}  ", n.red());
         line_len += entry_len;
     }
 
@@ -254,7 +261,7 @@ fn print_ls_info(name: &str, metadata: &fs::Metadata, classify: bool) {
     //{:<8} → left-align in a width of 8
     println!(
         "{}{} {:>3} {:<8} {:<8} {:>8} {} {}",
-        file_type, perms, nlink, user_name, group_name, size, time_str, file_name
+        file_type, perms, nlink, user_name, group_name, size, time_str, file_name.yellow()
     );
     
 }
