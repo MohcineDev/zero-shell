@@ -26,7 +26,7 @@ pub fn rm(args: &Vec<String>) {
     if operands.is_empty() {
         println!("rm: missing operand");
         return;
-    } 
+    }
     if recursive {
         for arg in operands {
             if arg == "." || arg == ".." {
@@ -47,7 +47,7 @@ pub fn rm(args: &Vec<String>) {
                 if let Err(er) = std::fs::remove_dir_all(path) {
                     eprintln!("rm: failed to remove '{}': {}", arg, er);
                 }
-            } else { 
+            } else {
                 //In shells, errors should always go to stderr
                 eprintln!("rm: cannot remove '{}': No such file or directory", arg);
             }
@@ -59,7 +59,7 @@ pub fn rm(args: &Vec<String>) {
             let is_dir = path.is_dir();
             let is_file = path.is_file();
 
-            if is_dir { 
+            if is_dir {
                 eprintln!("rm: cannot remove '{}': Is a directory", arg);
             } else if is_file {
                 if let Err(err) = std::fs::remove_file(&path) {

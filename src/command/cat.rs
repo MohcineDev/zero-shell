@@ -1,16 +1,40 @@
 use std::fs;
 use std::path::Path;
 
-pub fn cat(input: &str) {
-    let path = Path::new(input.trim());
-    if path.is_dir() {
-        println!("Error: {:?} is not a valid file", input)
-    } else if let Some(_) = path.extension() {
-        match fs::read_to_string(path) {
-            Ok(content) => println!("{}", content),
-            Err(_) => println!("Error: No such file or directory"),
+use crate::exit::exit;
+use crate::helpers::get_input;
+
+pub fn cat(paths: &Vec<String>) {
+    if paths.len() == 0 {
+        loop {
+            let mut input = String::new();
+            match get_input(&mut input) {
+                Ok(s) => {
+                    print!("{}", s);
+                }
+                Err(e) => {
+                    if e == "EOF" {
+                        exit();
+                        break;
+                    } else {
+                        println!("{}", e);
+                    }
+                }
+            }
         }
-    } else {
-        println!("Error: {:?} no such file or directory", input)
+        return;
+    }
+
+    for path in paths {
+        let p = Path::new(path.trim());
+
+        if p.is_dir() {
+            println!("Error: {:?} is not a valid file", p)
+        } else {
+            match fs::read_to_string(p) {
+                Ok(content) => println!("{}", content),
+                Err(_) => println!("Error: {:?} No such file or directory", p),
+            }
+        }
     }
 }

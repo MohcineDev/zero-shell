@@ -25,7 +25,7 @@ pub enum Command {
     Cp(Vec<String>),
     Rm(Vec<String>),
     Mv(Vec<String>),
-    Empty
+    Empty,
 }
 //TODO : ctrl+d
 // sort ls
@@ -34,11 +34,12 @@ impl FromStr for Command {
     fn from_str(input: &str) -> Result<Self, Self::Err> {
         let args = Input::new(String::from(input));
 
-        //println!("{:?}", args);
-// if there is no command
-        if args.command.is_empty(){
+        // println!("{:?}", args);
+        // if there is no command
+        if args.command.is_empty() {
             return Ok(Command::Empty);
         }
+
         match args.command.as_str() {
             "exit" => Ok(Command::Exit),
             "pwd" => Ok(Command::Pwd),
@@ -55,24 +56,28 @@ impl FromStr for Command {
             "cd" => Ok(Command::Cd(args.args)),
 
             "cp" => {
-                if args.args.len() != 0 {
+                if args.args.len() >= 2 {
                     Ok(Command::Cp(args.args))
                 } else {
-                    Err(format!("cp command requires an 2 arguments"))
+                    Err(format!(
+                        "cp command requires at least 2 arguments src path and sitination path"
+                    ))
                 }
             }
             "rm" => {
                 if args.args.len() != 0 {
                     Ok(Command::Rm(args.args))
                 } else {
-                    Err(format!("rm command requires an argument"))
+                    Err(format!("rm command requires at least one argument"))
                 }
             }
             "mv" => {
-                if args.args.len() != 0 {
+                if args.args.len() >= 2 {
                     Ok(Command::Mv(args.args))
                 } else {
-                    Err(format!("mv command requires an argument"))
+                    Err(format!(
+                        "mv command requires at least 2 arguments src path and sitination path"
+                    ))
                 }
             }
             "mkdir" => {

@@ -5,10 +5,10 @@ use zero_shell::*;
 // users = "0.11.0"
 
 fn main() {
-    // /ctrl+c 
+    // /ctrl+c
     let _ = ctrlc::set_handler(move || {
         println!("");
-       print_propmt()
+        print_propmt(&format!("~{} $ ", get_current_dir().as_str()))
     });
 
     print_welcome_msg();

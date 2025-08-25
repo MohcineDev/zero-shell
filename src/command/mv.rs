@@ -2,7 +2,7 @@ use std::fs;
 use std::path::Path;
 
 pub fn mv(src: &[String], dist: &str) {
-    let dist_path = Path::new(dist);
+    let dist_path = Path::new(dist.trim());
     let is_dir = dist_path.is_dir();
     for path in src {
         let src_path = Path::new(path);
