@@ -54,7 +54,7 @@ impl Input {
         } else {
             Self {
                 command: String::new(),
-                args: vec![],
+                args: Vec::new(),
             }
         }
     }
@@ -66,7 +66,7 @@ impl Input {
             return input
                 .split(' ')
                 .filter(|s| !s.trim().is_empty())
-                .map(|s| String::from(s.trim_matches(['\n', '\'', '\"'])))
+                .map(|s| trim_backslashes(s.trim_matches(['\n', '\'', '\"'])))
                 .collect();
         }
 
@@ -103,9 +103,10 @@ impl Input {
 
             if space_found {
                 if !word.trim().is_empty() {
-                    words.push(word.trim().to_string());
+                    words.push(trim_backslashes(&word.trim()));
                     word = String::new();
                 }
+
                 space_found = false;
                 single_q_found = false;
                 double_q_found = false;
@@ -114,17 +115,20 @@ impl Input {
             }
 
             if single_q_found {
-                let temp = word
-                    .split('\'')
-                    .map(String::from)
-                    .collect::<Vec<String>>()
-                    .join("");
+                let temp = trim_backslashes(
+                    &word
+                        .split('\'')
+                        .map(String::from)
+                        .collect::<Vec<String>>()
+                        .join(""),
+                );
 
                 if !temp.trim().is_empty() {
                     words.push(temp);
                     word = String::new();
                 }
 
+                space_found = false;
                 single_q_found = false;
                 double_q_found = false;
                 single_q = 0;
@@ -132,22 +136,30 @@ impl Input {
             }
 
             if double_q_found {
-                let temp = word
-                    .split('"')
-                    .map(String::from)
-                    .collect::<Vec<String>>()
-                    .join("");
+                let temp = trim_backslashes(
+                    &word
+                        .split('"')
+                        .map(String::from)
+                        .collect::<Vec<String>>()
+                        .join(""),
+                );
 
                 if !temp.trim().is_empty() {
                     words.push(temp);
                     word = String::new();
                 }
+
+                space_found = false;
                 double_q_found = false;
                 single_q_found = false;
                 double_q = 0;
                 single_q = 0
             }
         }
+        if !word.trim().is_empty() {
+            words.push(trim_backslashes(word.trim()));
+        }
+
         words
     }
 }

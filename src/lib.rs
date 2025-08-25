@@ -20,15 +20,8 @@ pub use args::*;
 pub mod helpers;
 pub use helpers::*;
 
-pub fn print_propmt() {
-    match std::env::current_dir() {
-        Ok(current_dir) => {
-            let path = current_dir.display().to_string();
-            let path_parts: Vec<&str> = path.split("/").collect();
-            print!("~{} $ ", path_parts[path_parts.len() - 1]);
-        }
-        Err(_) => print!("Error: Failed to print propmt"),
-    }
+pub fn print_propmt(propmt: &str) {
+    print!("{}", propmt);
 
     io::stdout().flush().unwrap();
 }
@@ -46,27 +39,26 @@ pub fn read_input() -> String {
         //     print!("dquote> ");
         // }
         match open_quote {
-            Some('"' | '\'') => print!("> "), // bash
+            Some('"' | '\'') => print_propmt("> "), // bash
             // Some('\'') => print!("quote> "),
-            _ => print_propmt(),
+            _ => print_propmt(&format!("~{} $ ", get_current_dir().as_str())),
         }
 
-        io::stdout().flush().unwrap();
         let mut line = String::new();
 
-        
-        //ctrl+D
-        match io::stdin().read_line(&mut line) {
-            Ok(0) => { // read nothing
-                println!("");
-                exit(); 
+        match get_input(&mut line) {
+            Ok(s) => {
+                input.push_str(&s);
             }
-            Ok(_) => {}
-            Err(err) => {
-                eprintln!("Error: reading input :  {}", err);
+            Err(e) => {
+                if e == "EOF" {
+                    exit();
+                    break;
+                } else {
+                    println!("{}", e);
+                }
             }
         }
-        input.push_str(&line);
 
         // let quote_c = input.chars().filter(|&s| s == '"').count();
         for c in line.chars() {
@@ -94,17 +86,17 @@ pub fn process_command(input: &str) {
     // println!("command: {:?}", command);
 
     match command {
-        Ok(Command::Pwd) => _ = pwd(0),
+        Ok(Command::Pwd) => pwd(),
         Ok(Command::Exit) => exit(),
         Ok(Command::Rm(paths)) => rm(&paths),
         Ok(Command::Mv(paths)) => mv(&paths[0..paths.len() - 1], &paths[paths.len() - 1]),
         Ok(Command::Mkdir(paths)) => mkdir(paths),
         Ok(Command::Cp(paths)) => cp(&paths[0..paths.len() - 1], &paths[paths.len() - 1]),
         Ok(Command::Echo(args)) => echo(&args),
-        Ok(Command::Cat(args)) => cat(&args[0]),
+        Ok(Command::Cat(paths)) => cat(&paths),
         Ok(Command::Cd(args)) => cd(&args),
         // Ok(Command::Ls(args)) => ls(&args),
-        Ok(Command::Ls(args)) => ls(&args),
+        Ok(Command::Ls(args)) =>  ls(&args),
         Ok(Command::Empty) => {}
 
         Err(err) => println!("Error: {}", err),

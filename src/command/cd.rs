@@ -1,17 +1,17 @@
 use std::env;
 
-use crate::pwd;
+use crate::helpers::get_current_dir;
 
 pub fn cd(args: &Vec<String>) {
     // println!("cd args : {:?}", args);
     if args.len() > 1 {
         eprintln!("cd: too many args");
         return;
-    } 
+    }
     // let mut prev_location: Option<String> = None;
     let dist = args.get(0).map(|s| s.as_str());
 
-    let curr = pwd(1);
+    let curr = get_current_dir();
     let default = env::var("HOME").unwrap_or("/home".to_string());
 
     let target = match dist {
@@ -45,7 +45,7 @@ pub fn cd(args: &Vec<String>) {
                 unsafe {
                     env::set_var("OLDPWD", curr);
                     env::set_var("PWD", new_dir.display().to_string());
-                };//to_string_lossy : if contains invalid UTF-8 bytes, it replaces those bad parts with the Unicode replacement character
+                }; //to_string_lossy : if contains invalid UTF-8 bytes, it replaces those bad parts with the Unicode replacement character
             }
         }
         Err(er) => {
