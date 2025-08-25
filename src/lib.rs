@@ -39,24 +39,45 @@ pub fn print_welcome_msg() {
 
 pub fn read_input() -> String {
     let mut input: String = String::new();
+    let mut open_quote: Option<char> = None;
+
     loop {
-        if !input.is_empty() {
-            print!("> ");
+        // if !input.is_empty() {
+        //     print!("dquote> ");
+        // }
+        match open_quote {
+            Some('"') => print!("dquote> "),
+            Some('\'') => print!("quote> "),
+            _ => {print_propmt()},
         }
+
+        io::stdout().flush().unwrap();
         let mut line = String::new();
-    io::stdout().flush().unwrap();
+
         if let Err(err) = io::stdin().read_line(&mut line) {
             eprintln!("Error: reading input :  {}", err);
         }
         input.push_str(&line);
-        let quote_c = input.chars().filter(|&s| s == '"').count();
 
-        if quote_c % 2 == 0 {
+        // let quote_c = input.chars().filter(|&s| s == '"').count();
+        for c in line.chars() {
+            match (open_quote, c) {
+                (None, '"' | '\'') => open_quote = Some(c),
+                (Some(q), ch) if ch == q => open_quote = None,
+                _ => {}
+            }
+        }
+
+        if open_quote.is_none() {
             break;
         }
+        // if quote_c % 2 == 0 {
+        //     break;
+        // }
     }
 
     input
+
 }
 
 pub fn process_command(input: &str) {
