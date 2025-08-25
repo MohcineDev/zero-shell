@@ -54,8 +54,17 @@ pub fn read_input() -> String {
         io::stdout().flush().unwrap();
         let mut line = String::new();
 
-        if let Err(err) = io::stdin().read_line(&mut line) {
-            eprintln!("Error: reading input :  {}", err);
+        
+        //ctrl+D
+        match io::stdin().read_line(&mut line) {
+            Ok(0) => { // read nothing
+                println!("");
+                exit(); 
+            }
+            Ok(_) => {}
+            Err(err) => {
+                eprintln!("Error: reading input :  {}", err);
+            }
         }
         input.push_str(&line);
 

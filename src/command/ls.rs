@@ -2,6 +2,7 @@
 use chrono::{DateTime, Local};
 use std::fs;
 use std::os::unix::fs::{FileTypeExt, MetadataExt, PermissionsExt};
+use std::path::PathBuf;
 use std::time::UNIX_EPOCH;
 use terminal_size::{Width, terminal_size};
 use users::{get_user_by_uid, get_group_by_gid};
@@ -13,7 +14,7 @@ pub fn ls(args: &Vec<String>) {
 
     //add *  for exec and  / for dir
     let mut classify = false; // -F
-    let mut paths: Vec<&str> = Vec::new();
+    let mut paths: Vec<PathBuf> = Vec::new();
 
     /*
 
@@ -37,19 +38,24 @@ pub fn ls(args: &Vec<String>) {
                 }
             }
         } else {
-            paths.push(&arg);
+               //let mut p = PathBuf::new();
+            paths.push(PathBuf::from(arg));
         }
     }
     // no path use .
     if paths.is_empty() {
-        paths.push("."); // current dir
+        // paths.push("."); // current dir
+        // paths.push("."); // current dir
+        paths.push(PathBuf::from("."));
+        
     }
     for path in paths { 
+     
         //Given a path, queries the file system to get information about a file, directory, etc
-        let metadata = match fs::metadata(path) {
+        let metadata = match fs::metadata(&path) {
             Ok(m) => m,
             Err(err) => {
-                eprintln!("ls: {}: {}", path, err);
+                eprintln!("ls: {}: {}", path.display().to_string(), err);
                 return;
             }
         };
@@ -57,18 +63,18 @@ pub fn ls(args: &Vec<String>) {
         // // file
         if metadata.is_file() {
             if long_fmt {
-                print_ls_info(path, &metadata, classify);
+                print_ls_info(&path, &metadata, classify);
             } else {
-                println!("{}", path);
+                println!("{}", path.display().to_string());
             }
             continue;
         }
         // dir
         // Returns an iterator over the entries within a directory.
-        let entries = match fs::read_dir(path) {
+        let entries = match fs::read_dir(path.display().to_string()) {
             Ok(e) => e,
             Err(err) => {
-                eprintln!("ls: {}: {}", path, err);
+                eprintln!("ls: {}: {}", path.display().to_string(), err);
                 return;
             }
         };
@@ -152,8 +158,11 @@ pub fn ls(args: &Vec<String>) {
                 }
             } 
             long_items.sort_by(|a, b| a.0.cmp(&b.0));
+         
             for (n, m) in long_items {
-                print_ls_info(&n, &m, classify);
+
+                print_ls_info(&PathBuf::from(n), &m, classify);
+
             }
         } else {
             list.sort();
@@ -196,7 +205,7 @@ fn print_entries(entries: Vec<String>) {
     println!();
 }
 
-fn print_ls_info(name: &str, metadata: &fs::Metadata, classify: bool) { 
+fn print_ls_info(path: &PathBuf, metadata: &fs::Metadata, classify: bool) { 
     let file_type = if metadata.is_dir() {
         'd'
     } else if metadata.file_type().is_symlink() { 
@@ -207,7 +216,7 @@ fn print_ls_info(name: &str, metadata: &fs::Metadata, classify: bool) {
         'b'
     } else {
         '-'
-    };
+    }; 
 
     // display ls details
 
@@ -237,7 +246,7 @@ fn print_ls_info(name: &str, metadata: &fs::Metadata, classify: bool) {
     let datetime: DateTime<Local> = modified.into();
     let time_str = datetime.format("%b %e %H:%M").to_string();
 
-    let mut file_name = name.to_string();
+      let mut file_name = path.display().to_string(); 
     // dir and exec
     if classify {
         if metadata.is_dir() {
@@ -249,7 +258,7 @@ fn print_ls_info(name: &str, metadata: &fs::Metadata, classify: bool) {
             file_name.push('@');
         }
     }
-
+ let mut name = path.file_name().unwrap().to_string_lossy().to_string();
   let user_name = get_user_by_uid(uid)
             .map(|user| user.name().to_string_lossy().into_owned())
             .unwrap_or_else(|| uid.to_string()); // Fallback to UID if not found
@@ -258,10 +267,16 @@ fn print_ls_info(name: &str, metadata: &fs::Metadata, classify: bool) {
         let group_name = get_group_by_gid(gid)
             .map(|group| group.name().to_string_lossy().into_owned())
             .unwrap_or_else(|| gid.to_string()); // Fallback to GID if not found
-    //{:<8} → left-align in a width of 8
+    //{:<8} → left-align in a width of 8 
+
+        if metadata.file_type().is_symlink() {
+    if let Ok(target) = fs::read_link(path) {
+        name.push_str(&format!(" -> {}", target.display()));
+    }
+}
     println!(
         "{}{} {:>3} {:<8} {:<8} {:>8} {} {}",
-        file_type, perms, nlink, user_name, group_name, size, time_str, file_name.yellow()
+        file_type, perms, nlink, user_name, group_name, size, time_str,file_name
     );
     
 }
