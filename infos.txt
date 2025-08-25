@@ -1,0 +1,23 @@
+- Unix shell : A Unix shell is a shell that provides a command-line user interface for a Unix-like operating system. A Unix shell provides a command language that can be used either interactively or for writing a shell script
+- shell :  An operating system shell is a computer program that provides relatively broad and direct access to the system on which it runs. The term shell refers to how it is a relatively thin layer around an operating system.
+
+REPL (Read–Eval–Print Loop)
+loop { print_prompt(); read_line(); parse(); dispatch(); }
+- A REPL (Read-Eval-Print Loop) is an interactive programming environment that continuously reads user input, evaluates it, prints the result, and loops back for more input
+
+cd with no argument → goes to $HOME.
+
+ls on empty dir → prints nothing but still works.
+
+cat on missing file → error.
+
+rm on directory without -r → error.
+
+mkdir when dir already exists → error.
+
+exit with no arg → exit 0; with arg → exit with that code
+
++ system call (syscall) is the programmatic way in which a computer program requests a service from the operating system on which it is executed. This may include hardware-related services (for example, accessing a hard disk drive or accessing the device's camera
+
+https://tjtelan.com/blog/building-a-unix-shell-in-rust-part-5
+

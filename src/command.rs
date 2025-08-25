@@ -25,7 +25,7 @@ pub enum Command {
     Cp(Vec<String>),
     Rm(Vec<String>),
     Mv(Vec<String>),
-    Empty
+    Empty,
 }
 //TODO : ctrl+d
 // sort ls
@@ -34,9 +34,9 @@ impl FromStr for Command {
     fn from_str(input: &str) -> Result<Self, Self::Err> {
         let args = Input::new(String::from(input));
 
-        //println!("{:?}", args);
-// if there is no command
-        if args.command.is_empty(){
+        // println!("{:?}", args);
+        // if there is no command
+        if args.command.is_empty() {
             return Ok(Command::Empty);
         }
         match args.command.as_str() {

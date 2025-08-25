@@ -425,7 +425,7 @@ fn print_ls_info(name: &PathBuf, metadata: &fs::Metadata, classify: bool) {
     let group_name = get_group_by_gid(gid)
         .map(|g| g.name().to_string_lossy().into_owned())
         .unwrap_or(gid.to_string());
-
+ 
     let mtime = metadata.mtime();
     let datetime = DateTime::<Local>::from(UNIX_EPOCH + std::time::Duration::from_secs(mtime as u64));
     let time_str = datetime.format("%b %d %H:%M").to_string();

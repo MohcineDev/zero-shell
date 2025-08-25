@@ -103,7 +103,7 @@ impl Input {
 
             if space_found {
                 if !word.trim().is_empty() {
-                    words.push(word.to_string());
+                    words.push(word.trim().to_string());
                     word = String::new();
                 }
                 space_found = false;

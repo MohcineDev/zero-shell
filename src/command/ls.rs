@@ -1,12 +1,12 @@
 // src/ls.rs
 use chrono::{DateTime, Local};
+use colored::Colorize;
 use std::fs;
 use std::os::unix::fs::{FileTypeExt, MetadataExt, PermissionsExt};
 use std::path::PathBuf;
 use std::time::UNIX_EPOCH;
 use terminal_size::{Width, terminal_size};
-use users::{get_user_by_uid, get_group_by_gid};
-  use colored::Colorize;
+use users::{get_group_by_gid, get_user_by_uid};
 
 pub fn ls(args: &Vec<String>) {
     let mut show_all = false; // -- -a
@@ -38,7 +38,7 @@ pub fn ls(args: &Vec<String>) {
                 }
             }
         } else {
-               //let mut p = PathBuf::new();
+            //let mut p = PathBuf::new();
             paths.push(PathBuf::from(arg));
         }
     }
@@ -47,10 +47,8 @@ pub fn ls(args: &Vec<String>) {
         // paths.push("."); // current dir
         // paths.push("."); // current dir
         paths.push(PathBuf::from("."));
-        
     }
-    for path in paths { 
-     
+    for path in paths {
         //Given a path, queries the file system to get information about a file, directory, etc
         let metadata = match fs::metadata(&path) {
             Ok(m) => m,
@@ -63,7 +61,7 @@ pub fn ls(args: &Vec<String>) {
         // // file
         if metadata.is_file() {
             if long_fmt {
-                print_ls_info(&path, &metadata, classify);
+                print_ls_info(&path, &metadata, classify, &path.display().to_string());
             } else {
                 println!("{}", path.display().to_string());
             }
@@ -133,11 +131,11 @@ pub fn ls(args: &Vec<String>) {
                 }
             }
         }
-         if show_all && classify {
+        if show_all && classify {
             list.push("./".to_string());
-            list.push("../".to_string()); 
-        }   
-        else if show_all {
+            list.push("../".to_string());
+        } else if show_all {
+            println!("hello again");
             list.push(".".to_string());
             list.push("..".to_string());
             if let Ok(meta) = std::fs::metadata(".") {
@@ -146,23 +144,30 @@ pub fn ls(args: &Vec<String>) {
             if let Ok(meta) = std::fs::metadata("..") {
                 long_items.push(("..".to_string(), meta));
             }
-        } 
+        }
 
         if long_fmt {
-            if show_all { 
-                if let Ok(meta) = std::fs::metadata(".") {
-                    long_items.push((".".to_string(), meta));
-                }
-                if let Ok(meta) = std::fs::metadata("..") {
-                    long_items.push(("..".to_string(), meta));
-                }
-            } 
-            long_items.sort_by(|a, b| a.0.cmp(&b.0));
-         
+            println!("hello");
+            // if show_all {
+            //     if let Ok(meta) = std::fs::metadata(".") {
+            //         long_items.push((".".to_string(), meta));
+            //     }
+            //     if let Ok(meta) = std::fs::metadata("..") {
+            //         long_items.push(("..".to_string(), meta));
+            //     }
+            // }
+            // long_items.sort_by(|a, b| {
+            //     let an = a.0.trim_start_matches('.');
+            //     let bn = b.0.trim_start_matches('.');
+            //     an.to_lowercase()
+            //         .cmp(&bn.to_lowercase())
+            //         .then_with(|| an.cmp(&bn))
+            // });
+
+              long_items.sort_by(|a, b| a.0.cmp(&b.0));
+
             for (n, m) in long_items {
-
-                print_ls_info(&PathBuf::from(n), &m, classify);
-
+                print_ls_info(&path.join(&n), &m, classify, &n);
             }
         } else {
             list.sort();
@@ -172,7 +177,6 @@ pub fn ls(args: &Vec<String>) {
 }
 
 fn print_entries(entries: Vec<String>) {
-    // Get terminal width, fallback to 80 if unknown
     let term_width: usize = if let Some((Width(w), _)) = terminal_size() {
         w as usize
     } else {
@@ -193,7 +197,7 @@ fn print_entries(entries: Vec<String>) {
         let entry_len = n.len() + 2;
 
         if line_len + entry_len > term_width {
-            // too long, wrap to new line
+            // add new line
             println!();
             line_len = 0;
         }
@@ -205,22 +209,28 @@ fn print_entries(entries: Vec<String>) {
     println!();
 }
 
-fn print_ls_info(path: &PathBuf, metadata: &fs::Metadata, classify: bool) { 
-    let file_type = if metadata.is_dir() {
-        'd'
-    } else if metadata.file_type().is_symlink() { 
+fn print_ls_info(path: &PathBuf, metadata: &fs::Metadata, classify: bool, display_name: &str) {
+    let link_meta_opt = fs::symlink_metadata(path).ok();
+    let meta_ref = link_meta_opt.as_ref().unwrap_or(metadata);
+
+    let ft = meta_ref.file_type();
+    let file_type = if ft.is_symlink() {
         'l'
-    } else if metadata.file_type().is_char_device() { 
+    } else if ft.is_dir() {
+        'd'
+    } else if ft.is_char_device() {
         'c'
-    } else if metadata.file_type().is_block_device() { 
+    } else if ft.is_block_device() {
         'b'
+    } else if ft.is_fifo() {
+        'p'
+    } else if ft.is_socket() {
+        's'
     } else {
         '-'
-    }; 
+    };
 
-    // display ls details
-
-    let mode = metadata.permissions().mode();
+    let mode = meta_ref.permissions().mode();
     let perms = format!(
         "{}{}{}{}{}{}{}{}{}",
         if mode & 0o400 != 0 { "r" } else { "-" },
@@ -234,49 +244,46 @@ fn print_ls_info(path: &PathBuf, metadata: &fs::Metadata, classify: bool) {
         if mode & 0o001 != 0 { "x" } else { "-" },
     );
 
-    //Hard link
-    let nlink = metadata.nlink();
-    //user and group
-    let uid = metadata.uid();
-    let gid = metadata.gid();
-    let size = metadata.len();
+    let nlink = meta_ref.nlink();
+    let uid = meta_ref.uid();
+    let gid = meta_ref.gid();
+    let size = meta_ref.len();
 
-    // time
-    let modified = metadata.modified().unwrap_or(UNIX_EPOCH);
+    let modified = meta_ref.modified().unwrap_or(UNIX_EPOCH);
     let datetime: DateTime<Local> = modified.into();
     let time_str = datetime.format("%b %e %H:%M").to_string();
 
-      let mut file_name = path.display().to_string(); 
-    // dir and exec
+    // let mut name = path.file_name()
+    //     .map(|s| s.to_string_lossy().to_string())
+    //     .unwrap_or_else(|| path.display().to_string());
+    let mut name = display_name.to_string();
     if classify {
-        if metadata.is_dir() {
-            file_name.push('/');
+        if ft.is_dir() {
+            println!("from classify");
+            name.push('/');
         } else if mode & 0o111 != 0 {
-            file_name.push('*');
-            //raccourci
-        } else if metadata.file_type().is_symlink() {
-            file_name.push('@');
+            name.push('*');
+        } else if ft.is_symlink() {
+            name.push('@');
         }
     }
- let mut name = path.file_name().unwrap().to_string_lossy().to_string();
-  let user_name = get_user_by_uid(uid)
-            .map(|user| user.name().to_string_lossy().into_owned())
-            .unwrap_or_else(|| uid.to_string()); // Fallback to UID if not found
 
-        // Get group name by GID
-        let group_name = get_group_by_gid(gid)
-            .map(|group| group.name().to_string_lossy().into_owned())
-            .unwrap_or_else(|| gid.to_string()); // Fallback to GID if not found
-    //{:<8} → left-align in a width of 8 
+    // Resolve user/group names (fallback to numeric)
+    let user_name = get_user_by_uid(uid)
+        .map(|user| user.name().to_string_lossy().into_owned())
+        .unwrap_or_else(|| uid.to_string());
+    let group_name = get_group_by_gid(gid)
+        .map(|group| group.name().to_string_lossy().into_owned())
+        .unwrap_or_else(|| gid.to_string());
 
-        if metadata.file_type().is_symlink() {
-    if let Ok(target) = fs::read_link(path) {
-        name.push_str(&format!(" -> {}", target.display()));
+    if ft.is_symlink() {
+        if let Ok(target) = fs::read_link(path) {
+            name.push_str(&format!(" -> {}", target.display()));
+        }
     }
-}
+
     println!(
         "{}{} {:>3} {:<8} {:<8} {:>8} {} {}",
-        file_type, perms, nlink, user_name, group_name, size, time_str,file_name
+        file_type, perms, nlink, user_name, group_name, size, time_str, name
     );
-    
 }

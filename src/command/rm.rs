@@ -11,6 +11,7 @@ pub fn rm(args: &Vec<String>) {
     let mut operands = Vec::new();
 
     for arg in args {
+        println!("arg : {}", arg);
         if arg.starts_with("-") {
             if arg != "-r" {
                 println!("rm: invalid option -- {:?}", arg);
