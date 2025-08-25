@@ -46,9 +46,9 @@ pub fn read_input() -> String {
         //     print!("dquote> ");
         // }
         match open_quote {
-            Some('"') => print!("dquote> "),
-            Some('\'') => print!("quote> "),
-            _ => {print_propmt()},
+            Some('"' | '\'') => print!("> "), // bash
+            // Some('\'') => print!("quote> "),
+            _ => print_propmt(),
         }
 
         io::stdout().flush().unwrap();
@@ -77,7 +77,6 @@ pub fn read_input() -> String {
     }
 
     input
-
 }
 
 pub fn process_command(input: &str) {
@@ -97,6 +96,8 @@ pub fn process_command(input: &str) {
         Ok(Command::Cd(args)) => cd(&args),
         // Ok(Command::Ls(args)) => ls(&args),
         Ok(Command::Ls(args)) => ls(&args),
+        Ok(Command::Empty) => {}
+
         Err(err) => println!("Error: {}", err),
     }
 }
