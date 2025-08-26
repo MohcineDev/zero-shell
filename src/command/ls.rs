@@ -3,7 +3,7 @@ use chrono::{DateTime, Local};
 use colored::Colorize;
 use std::fs;
 use std::os::unix::fs::{FileTypeExt, MetadataExt, PermissionsExt};
-use std::path::{PathBuf, Path};
+use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
 //use terminal_size::{Width, terminal_size};
 use libc::strcoll;
@@ -293,36 +293,35 @@ fn print_ls_info(path: &PathBuf, metadata: &fs::Metadata, classify: bool, displa
     // }
 
     if ft.is_symlink() {
-    if let Ok(target) = fs::read_link(path) {
-        let mut target_name = target.display().to_string();
+        if let Ok(target) = fs::read_link(path) {
+            let mut target_name = target.display().to_string();
 
-        if classify {
-            let target_path = if target.is_absolute() {
-                target.clone()
-            } else {
-                path.parent().unwrap_or(Path::new("")).join(&target)
-            };
+            if classify {
+                let target_path = if target.is_absolute() {
+                    target.clone()
+                } else {
+                    path.parent().unwrap_or(Path::new("")).join(&target)
+                };
 
-            if let Ok(target_meta) = fs::metadata(&target_path) {
-                if target_meta.is_dir() {
-                    target_name.push('/');
-                } else if target_meta.permissions().mode() & 0o111 != 0 {
-                    target_name.push('*');
+                if let Ok(target_meta) = fs::metadata(&target_path) {
+                    if target_meta.is_dir() {
+                        target_name.push('/');
+                    } else if target_meta.permissions().mode() & 0o111 != 0 {
+                        target_name.push('*');
+                    }
                 }
             }
+
+            name.push_str(&format!(" -> {}", target_name));
         }
-
-        name.push_str(&format!(" -> {}", target_name));
+    } else if classify {
+        // decorate non-symlinks
+        if ft.is_dir() {
+            name.push('/');
+        } else if mode & 0o111 != 0 {
+            name.push('*');
+        }
     }
-} else if classify {
-    // decorate non-symlinks
-    if ft.is_dir() {
-        name.push('/');
-    } else if mode & 0o111 != 0 {
-        name.push('*');
-    }
-}
-
 
     let user_name = get_user_by_uid(uid)
         .map(|user| user.name().to_string_lossy().into_owned())

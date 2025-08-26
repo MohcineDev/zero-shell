@@ -25,9 +25,8 @@ pub enum Command {
     Cp(Vec<String>),
     Rm(Vec<String>),
     Mv(Vec<String>),
-    Empty,
+    // Empty,
 }
-
 
 impl FromStr for Command {
     type Err = String;
@@ -45,16 +44,8 @@ impl FromStr for Command {
             "pwd" => Ok(Command::Pwd),
             "ls" => Ok(Command::Ls(args.args)),
             "cat" => Ok(Command::Cat(args.args)),
-            "echo" => {
-                if args.args.len() != 0 {
-                    Ok(Command::Echo(args.args))
-                } else {
-                    Err(format!("echo command requires an argument"))
-                }
-            }
-
+            "echo" => Ok(Command::Echo(args.args)),
             "cd" => Ok(Command::Cd(args.args)),
-
             "cp" => {
                 if args.args.len() >= 2 {
                     Ok(Command::Cp(args.args))

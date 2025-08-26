@@ -23,7 +23,6 @@ pub use helpers::*;
 
 pub fn print_propmt(propmt: &str) {
     print!("{}", propmt);
-
     io::stdout().flush().unwrap();
 }
 
@@ -50,7 +49,7 @@ pub fn read_input() -> String {
         match open_quote {
             Some('"' | '\'') => print_propmt("> "), // bash
             // Some('\'') => print!("quote> "),
-            _ => print_propmt(&format!("~{} $ ", get_current_dir().as_str())),
+            _ => print_propmt(&format!("~{} $ ", current_dir_name())),
         }
 
         let mut line = String::new();
@@ -90,6 +89,10 @@ pub fn read_input() -> String {
 }
 
 pub fn process_command(input: &str) {
+    if input.trim().is_empty() {
+        return;
+    }
+
     let command = input.parse::<Command>();
 
     // println!("command: {:?}", command);
@@ -104,10 +107,9 @@ pub fn process_command(input: &str) {
         Ok(Command::Echo(args)) => echo(&args),
         Ok(Command::Cat(paths)) => cat(&paths),
         Ok(Command::Cd(args)) => cd(&args),
-        // Ok(Command::Ls(args)) => ls(&args),
+        // Ok(Command::Ls(args)) => (),
         Ok(Command::Ls(args)) => ls(&args),
-        Ok(Command::Empty) => {}
-
+        // Ok(Command::Empty) => {}
         Err(err) => println!("Error: {}", err),
     }
 }

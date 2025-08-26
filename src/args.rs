@@ -5,24 +5,17 @@ pub struct Input {
     pub command: String,
     pub args: Vec<String>,
 }
- 
 
 impl Input {
     pub fn new(input: String) -> Self {
         let mut command_parts = Self::parse(&input);
-        if command_parts.len() > 0 {
-            Self {
-                command: command_parts
-                    .remove(0)
-                    .trim_matches([' ', '\n', '\r', '\'', '\"'])
-                    .to_string(),
-                args: command_parts,
-            }
-        } else {
-            Self {
-                command: String::new(),
-                args: Vec::new(),
-            }
+
+        Self {
+            command: command_parts
+                .remove(0)
+                .trim_matches([' ', '\n', '\r', '\'', '\"'])
+                .to_string(),
+            args: command_parts,
         }
     }
 
@@ -33,7 +26,7 @@ impl Input {
             return input
                 .split(' ')
                 .filter(|s| !s.trim().is_empty())
-                .map(|s| trim_backslashes(s.trim_matches(['\n', '\'', '\"'])))
+                .map(|s| String::from(s.trim_matches(['\n', '\'', '\"'])))
                 .collect();
         }
 
@@ -70,7 +63,7 @@ impl Input {
 
             if space_found {
                 if !word.trim().is_empty() {
-                    words.push(trim_backslashes(&word.trim()));
+                    words.push(String::from(word.trim()));
                     word = String::new();
                 }
 
@@ -82,15 +75,14 @@ impl Input {
             }
 
             if single_q_found {
-                let temp = trim_backslashes(
-                    &word
-                        .split('\'')
-                        .map(String::from)
-                        .collect::<Vec<String>>()
-                        .join(""),
-                );
+                let temp = word
+                    .trim()
+                    .split('\'')
+                    .map(String::from)
+                    .collect::<Vec<String>>()
+                    .join("");
 
-                if !temp.trim().is_empty() {
+                if !temp.is_empty() {
                     words.push(temp);
                     word = String::new();
                 }
@@ -103,15 +95,14 @@ impl Input {
             }
 
             if double_q_found {
-                let temp = trim_backslashes(
-                    &word
-                        .split('"')
-                        .map(String::from)
-                        .collect::<Vec<String>>()
-                        .join(""),
-                );
+                let temp = word
+                    .trim()
+                    .split('"')
+                    .map(String::from)
+                    .collect::<Vec<String>>()
+                    .join("");
 
-                if !temp.trim().is_empty() {
+                if !temp.is_empty() {
                     words.push(temp);
                     word = String::new();
                 }
@@ -123,8 +114,9 @@ impl Input {
                 single_q = 0
             }
         }
+
         if !word.trim().is_empty() {
-            words.push(trim_backslashes(word.trim()));
+            words.push(word.trim().to_string());
         }
 
         words

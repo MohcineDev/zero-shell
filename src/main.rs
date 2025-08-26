@@ -8,7 +8,7 @@ fn main() {
     // /ctrl+c
     let _ = ctrlc::set_handler(move || {
         println!("");
-        print_propmt(&format!("~{} $ ", get_current_dir().as_str()))
+        print_propmt(&format!("~{} $ ", current_dir_name()))
     });
 
     print_welcome_msg();

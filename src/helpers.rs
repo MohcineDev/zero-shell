@@ -42,23 +42,16 @@ pub fn get_current_dir() -> String {
     }
 }
 
-pub fn count_backslashes(s: &str) -> usize {
-    let mut count: usize = 0;
-    for c in s.chars() {
-        if c == '\\' {
-            count += 1;
-        }
-    }
-
-    count
-}
-
-pub fn trim_backslashes(s: &str) -> String {
-    if count_backslashes(s) == 0 {
-        s.to_string()
-    } else if count_backslashes(s) == 1 {
-        s.trim_matches('\\').to_string()
-    } else {
-        "\\".to_string() + s.trim_matches('\\')
+pub fn current_dir_name() -> String {
+    let curr = get_current_dir();
+    match curr
+        .split("/")
+        .map(String::from)
+        .collect::<Vec<String>>()
+        .into_iter()
+        .last()
+    {
+        Some(dir) => dir,
+        None => "/".to_string(),
     }
 }

@@ -1,4 +1,4 @@
 pub fn exit() {
-    println!("Exiting...");
+    print!("\nExiting...");
     std::process::exit(0);
 }
