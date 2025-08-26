@@ -21,3 +21,43 @@ exit with no arg → exit 0; with arg → exit with that code
 
 https://tjtelan.com/blog/building-a-unix-shell-in-rust-part-5
 
+shell is just syscall orchestrator.
+
+---------
+A system call (syscall) is how a program asks the kernel to do something it cannot do directly.
+
+User programs run in user space (restricted).
+
+The kernel runs in kernel space (full privileges).
+
+To cross this boundary, you use syscalls.
+
+Think of them as the API between your program and the OS.
+
+------------------
+Minimal syscall path for running a command like ls
+
+    The real sh does this:
+
+# Parent process (the shell) calls fork()
+- Makes a copy of itself.
+- Now we have parent + child.
+
+# Child process calls execve()
+- Replaces its memory image with the program (/bin/ls).
+- If execve succeeds, the child is now just ls.
+
+# Parent calls waitpid()
+- Waits for the child to finish.
+- Gets its exit code.
+
+That’s the classic fork/exec/wait model.
+
+--
++ Inodes
+An inode (index node) is a data structure on disk that stores metadata about a file.
+It does not store the filename, just the file’s information.
+and name (file.txt) is stored in the directory entry.
+
+ls /usr/bin -Fla
+ls -Fla /dev

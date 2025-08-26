@@ -541,6 +541,7 @@ dependencies = [
  "chrono",
  "colored",
  "ctrlc",
+ "libc",
  "pathbuf",
  "terminal_size",
  "users",

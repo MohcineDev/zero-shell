@@ -27,8 +27,8 @@ pub enum Command {
     Mv(Vec<String>),
     Empty,
 }
-//TODO : ctrl+d
-// sort ls
+
+
 impl FromStr for Command {
     type Err = String;
     fn from_str(input: &str) -> Result<Self, Self::Err> {
@@ -36,9 +36,9 @@ impl FromStr for Command {
 
         // println!("{:?}", args);
         // if there is no command
-        if args.command.is_empty() {
-            return Ok(Command::Empty);
-        }
+        // if args.command.is_empty() {
+        //     return Ok(Command::Empty);
+        // }
 
         match args.command.as_str() {
             "exit" => Ok(Command::Exit),

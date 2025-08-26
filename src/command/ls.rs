@@ -3,9 +3,11 @@ use chrono::{DateTime, Local};
 use colored::Colorize;
 use std::fs;
 use std::os::unix::fs::{FileTypeExt, MetadataExt, PermissionsExt};
-use std::path::PathBuf;
+use std::path::{PathBuf, Path};
 use std::time::UNIX_EPOCH;
-use terminal_size::{Width, terminal_size};
+//use terminal_size::{Width, terminal_size};
+use libc::strcoll;
+use std::ffi::CString;
 use users::{get_group_by_gid, get_user_by_uid};
 
 pub fn ls(args: &Vec<String>) {
@@ -45,11 +47,13 @@ pub fn ls(args: &Vec<String>) {
     // no path use .
     if paths.is_empty() {
         // paths.push("."); // current dir
-        // paths.push("."); // current dir
         paths.push(PathBuf::from("."));
     }
-    for path in paths {
+    for path in paths.clone() {
         //Given a path, queries the file system to get information about a file, directory, etc
+        if paths.len() > 1 {
+            println!("{}:", path.display().to_string().trim_end_matches('"'));
+        }
         let metadata = match fs::metadata(&path) {
             Ok(m) => m,
             Err(err) => {
@@ -131,11 +135,17 @@ pub fn ls(args: &Vec<String>) {
                 }
             }
         }
+
         if show_all && classify {
             list.push("./".to_string());
             list.push("../".to_string());
+            if let Ok(meta) = std::fs::metadata(".") {
+                long_items.push((".".to_string(), meta));
+            }
+            if let Ok(meta) = std::fs::metadata("..") {
+                long_items.push(("..".to_string(), meta));
+            }
         } else if show_all {
-            println!("hello again");
             list.push(".".to_string());
             list.push("..".to_string());
             if let Ok(meta) = std::fs::metadata(".") {
@@ -147,7 +157,6 @@ pub fn ls(args: &Vec<String>) {
         }
 
         if long_fmt {
-            println!("hello");
             // if show_all {
             //     if let Ok(meta) = std::fs::metadata(".") {
             //         long_items.push((".".to_string(), meta));
@@ -164,7 +173,16 @@ pub fn ls(args: &Vec<String>) {
             //         .then_with(|| an.cmp(&bn))
             // });
 
-              long_items.sort_by(|a, b| a.0.cmp(&b.0));
+            //long_items.sort_by(|a, b| a.0.cmp(&b.0));
+
+            long_items.sort_by(|a, b| {
+                let ca = CString::new(a.0.as_str()).unwrap();
+                let cb = CString::new(b.0.as_str()).unwrap();
+                let res = unsafe { strcoll(ca.as_ptr(), cb.as_ptr()) };
+                res.cmp(&0)
+            });
+
+            // long_items.sort_by(|a, b| a.0.as_bytes().cmp(b.0.as_bytes()));
 
             for (n, m) in long_items {
                 print_ls_info(&path.join(&n), &m, classify, &n);
@@ -177,13 +195,13 @@ pub fn ls(args: &Vec<String>) {
 }
 
 fn print_entries(entries: Vec<String>) {
-    let term_width: usize = if let Some((Width(w), _)) = terminal_size() {
-        w as usize
-    } else {
-        80
-    };
+    // let term_width: usize = if let Some((Width(w), _)) = terminal_size() {
+    //     w as usize
+    // } else {
+    //     80
+    // };
 
-    let mut line_len = 0;
+    // let mut line_len = 0;
 
     for entry in entries {
         let mut n = String::new();
@@ -194,16 +212,16 @@ fn print_entries(entries: Vec<String>) {
         } else {
             n = entry.clone();
         }
-        let entry_len = n.len() + 2;
+        // let entry_len = n.len() + 2;
 
-        if line_len + entry_len > term_width {
-            // add new line
-            println!();
-            line_len = 0;
-        }
+        // if line_len + entry_len > term_width {
+        //     // add new line
+        //     println!();
+        //     line_len = 0;
+        // }
 
         print!("{}  ", n.red());
-        line_len += entry_len;
+        //  line_len += entry_len;
     }
 
     println!();
@@ -257,30 +275,61 @@ fn print_ls_info(path: &PathBuf, metadata: &fs::Metadata, classify: bool, displa
     //     .map(|s| s.to_string_lossy().to_string())
     //     .unwrap_or_else(|| path.display().to_string());
     let mut name = display_name.to_string();
-    if classify {
-        if ft.is_dir() {
-            println!("from classify");
-            name.push('/');
-        } else if mode & 0o111 != 0 {
-            name.push('*');
-        } else if ft.is_symlink() {
-            name.push('@');
-        }
-    }
 
-    // Resolve user/group names (fallback to numeric)
+    // if ft.is_symlink() {
+    //     if let Ok(target) = fs::read_link(path) {
+    //         name.push_str(&format!(" -> {}", target.display()));
+    //     }
+    // }
+
+    // if classify {
+    //     if ft.is_dir() {
+    //         name.push('/');
+    //     } else if mode & 0o111 != 0 {
+    //         name.push('*');
+    //     } else if ft.is_symlink() {
+    //         name.push('@');
+    //     }
+    // }
+
+    if ft.is_symlink() {
+    if let Ok(target) = fs::read_link(path) {
+        let mut target_name = target.display().to_string();
+
+        if classify {
+            let target_path = if target.is_absolute() {
+                target.clone()
+            } else {
+                path.parent().unwrap_or(Path::new("")).join(&target)
+            };
+
+            if let Ok(target_meta) = fs::metadata(&target_path) {
+                if target_meta.is_dir() {
+                    target_name.push('/');
+                } else if target_meta.permissions().mode() & 0o111 != 0 {
+                    target_name.push('*');
+                }
+            }
+        }
+
+        name.push_str(&format!(" -> {}", target_name));
+    }
+} else if classify {
+    // decorate non-symlinks
+    if ft.is_dir() {
+        name.push('/');
+    } else if mode & 0o111 != 0 {
+        name.push('*');
+    }
+}
+
+
     let user_name = get_user_by_uid(uid)
         .map(|user| user.name().to_string_lossy().into_owned())
         .unwrap_or_else(|| uid.to_string());
     let group_name = get_group_by_gid(gid)
         .map(|group| group.name().to_string_lossy().into_owned())
         .unwrap_or_else(|| gid.to_string());
-
-    if ft.is_symlink() {
-        if let Ok(target) = fs::read_link(path) {
-            name.push_str(&format!(" -> {}", target.display()));
-        }
-    }
 
     println!(
         "{}{} {:>3} {:<8} {:<8} {:>8} {} {}",

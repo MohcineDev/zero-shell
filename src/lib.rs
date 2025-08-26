@@ -1,3 +1,4 @@
+use std::io::stderr;
 use std::io::{self, Write};
 
 pub mod command;
@@ -26,8 +27,19 @@ pub fn print_propmt(propmt: &str) {
     io::stdout().flush().unwrap();
 }
 
+//cargo run | ls // ls doesn't need the msg so it cloes the pipe when shell try to print to stdout with no pipe it panics
+//check the result if errr just exit like what a real shel does
+pub fn safe_println(msg: &str) {
+    if writeln!(io::stdout(), "{}", msg).is_err() {
+        // stdout is closed (e.g. pipe broken)
+        let _ = writeln!(stderr(), "0-shell: broken pipe ");
+        std::process::exit(0);
+    }
+}
+
 pub fn print_welcome_msg() {
-    println!("{} ", "Welcome to 0-shell");
+    //  println!("{} ", "Welcome to 0-shell");
+    safe_println("Welcome to 0-shell")
 }
 
 pub fn read_input() -> String {
@@ -35,9 +47,6 @@ pub fn read_input() -> String {
     let mut open_quote: Option<char> = None;
 
     loop {
-        // if !input.is_empty() {
-        //     print!("dquote> ");
-        // }
         match open_quote {
             Some('"' | '\'') => print_propmt("> "), // bash
             // Some('\'') => print!("quote> "),
@@ -96,7 +105,7 @@ pub fn process_command(input: &str) {
         Ok(Command::Cat(paths)) => cat(&paths),
         Ok(Command::Cd(args)) => cd(&args),
         // Ok(Command::Ls(args)) => ls(&args),
-        Ok(Command::Ls(args)) =>  ls(&args),
+        Ok(Command::Ls(args)) => ls(&args),
         Ok(Command::Empty) => {}
 
         Err(err) => println!("Error: {}", err),
