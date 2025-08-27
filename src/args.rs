@@ -20,7 +20,6 @@ impl Input {
     }
 
     pub fn parse(input: &str) -> Vec<String> {
-
         if quotes_count(input).0 < 2 && quotes_count(input).1 < 2 {
             return input
                 .split(' ')

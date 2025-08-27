@@ -21,7 +21,7 @@ pub fn cp(src: &[String], dist: &str) {
         println!("{:?} -> {:?}", src_path, d);
         match fs::copy(src_path, &d) {
             Ok(_) => println!("File {:?} copied succesfully", path),
-            Err(err) => println!("Error: copying files {}", err),
+            Err(_) => println!("Error: copying file {}", path),
         }
     }
 }
