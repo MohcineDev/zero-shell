@@ -33,7 +33,6 @@ impl FromStr for Command {
     fn from_str(input: &str) -> Result<Self, Self::Err> {
         let args = Input::new(String::from(input));
 
-
         match args.command.as_str() {
             "exit" => Ok(Command::Exit),
             "pwd" => Ok(Command::Pwd),

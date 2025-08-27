@@ -10,7 +10,7 @@ pub fn rm(args: &Vec<String>) {
     let mut recursive = false;
     let mut operands = Vec::new();
 
-    for arg in args { 
+    for arg in args {
         if arg.starts_with("-") {
             if arg != "-r" {
                 println!("rm: invalid option -- {:?}", arg);

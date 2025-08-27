@@ -42,12 +42,8 @@ pub fn print_welcome_msg() {
 
 pub fn read_input() -> String {
     let mut input: String = String::new();
-    let mut open_quote: Option<char> = None;
+    let mut open_quote: Option<char> = N            Some('"' | '\'') => print_propmt("> "),
 
-    loop {
-        match open_quote {
-            Some('"' | '\'') => print_propmt("> "), 
-            
             _ => print_propmt(&format!("~{} $ ", current_dir_name())),
         }
 
@@ -78,7 +74,6 @@ pub fn read_input() -> String {
         if open_quote.is_none() {
             break;
         }
-   
     }
 
     input
@@ -86,6 +81,11 @@ pub fn read_input() -> String {
 
 pub fn process_command(input: &str) {
     if input.trim().is_empty() {
+        return;
+    }
+
+    let command = input.parse::<Command>();
+rim().is_empty() {
         return;
     }
 
@@ -103,7 +103,7 @@ pub fn process_command(input: &str) {
         Ok(Command::Cat(paths)) => cat(&paths),
         Ok(Command::Cd(args)) => cd(&args),
         Ok(Command::Ls(args)) => ls(&args),
-        // Ok(Command::Empty) => {}
+        // Ok(Command::Ls(_)) => {}
         Err(err) => println!("Error: {}", err),
     }
 }
