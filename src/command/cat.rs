@@ -5,7 +5,7 @@ use crate::exit::exit;
 use crate::helpers::get_input;
 
 pub fn cat(paths: &Vec<String>) {
-    if paths.len() == 0 {
+    if paths.len() == 0 || (paths.len() == 1 && paths[0].trim() == "-") {
         loop {
             let mut input = String::new();
             match get_input(&mut input) {
