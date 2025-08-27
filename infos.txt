@@ -54,10 +54,16 @@ Minimal syscall path for running a command like ls
 That’s the classic fork/exec/wait model.
 
 --
+ls -li
 + Inodes
 An inode (index node) is a data structure on disk that stores metadata about a file.
 It does not store the filename, just the file’s information.
 and name (file.txt) is stored in the directory entry.
+
++ On disk:
+The inode table stores all the metadata & block addresses.
+The directory file is just a mapping from names to inode numbers
+
 
 ls /usr/bin -Fla
 ls -Fla /dev

@@ -1,14 +1,17 @@
 // src/ls.rs
 use chrono::{DateTime, Local};
 use colored::Colorize;
+use nix::sys::stat::{major, minor};
 use std::fs;
 use std::os::unix::fs::{FileTypeExt, MetadataExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
 //use terminal_size::{Width, terminal_size};
 use libc::strcoll;
+use std::cmp::Ordering;
 use std::ffi::CString;
 use users::{get_group_by_gid, get_user_by_uid};
+use xattr::list;
 
 pub fn ls(args: &Vec<String>) {
     let mut show_all = false; // -- -a
@@ -156,33 +159,8 @@ pub fn ls(args: &Vec<String>) {
             }
         }
 
-        if long_fmt {
-            // if show_all {
-            //     if let Ok(meta) = std::fs::metadata(".") {
-            //         long_items.push((".".to_string(), meta));
-            //     }
-            //     if let Ok(meta) = std::fs::metadata("..") {
-            //         long_items.push(("..".to_string(), meta));
-            //     }
-            // }
-            // long_items.sort_by(|a, b| {
-            //     let an = a.0.trim_start_matches('.');
-            //     let bn = b.0.trim_start_matches('.');
-            //     an.to_lowercase()
-            //         .cmp(&bn.to_lowercase())
-            //         .then_with(|| an.cmp(&bn))
-            // });
-
-            //long_items.sort_by(|a, b| a.0.cmp(&b.0));
-
-            long_items.sort_by(|a, b| {
-                let ca = CString::new(a.0.as_str()).unwrap();
-                let cb = CString::new(b.0.as_str()).unwrap();
-                let res = unsafe { strcoll(ca.as_ptr(), cb.as_ptr()) };
-                res.cmp(&0)
-            });
-
-            // long_items.sort_by(|a, b| a.0.as_bytes().cmp(b.0.as_bytes()));
+        if long_fmt { 
+            sort_ls_items(&mut long_items);
 
             for (n, m) in long_items {
                 print_ls_info(&path.join(&n), &m, classify, &n);
@@ -192,6 +170,44 @@ pub fn ls(args: &Vec<String>) {
             print_entries(list);
         }
     }
+} 
+use std::fs::Metadata;
+
+/// Returns the "sort key" ignoring leading punctuation
+fn sort_key(name: &str) -> String {
+    name.trim_start_matches(|c: char| !c.is_alphanumeric())
+        .to_lowercase() // case-insensitive
+}
+
+/// Sorts long_items like GNU ls -al
+pub fn sort_ls_items(long_items: &mut Vec<(String, Metadata)>) {
+    long_items.sort_by(|a, b| {
+        let a_name = &a.0;
+        let b_name = &b.0;
+
+        // "." and ".." always first
+        if a_name == "." { return Ordering::Less; }
+        if b_name == "." { return Ordering::Greater; }
+        if a_name == ".." { return Ordering::Less; }
+        if b_name == ".." { return Ordering::Greater; }
+
+        // Compare alphabetically ignoring leading symbols & case
+        let ka = sort_key(a_name);
+        let kb = sort_key(b_name);
+
+        ka.cmp(&kb)
+    });
+}
+
+// check if the The file has extended ACLs (Access Control Lists).
+// give another user which is not the wner of a file the permission to edit that file
+// setfacl -m u:alice:rw demo.txt
+// Give user alice read and write on demo.txt.”
+
+fn has_acl(path: &Path) -> bool {
+    list(path)
+        .map(|mut attrs| attrs.any(|a| a == "system.posix_acl_access"))
+        .unwrap_or(false)
 }
 
 fn print_entries(entries: Vec<String>) {
@@ -237,19 +253,29 @@ fn print_ls_info(path: &PathBuf, metadata: &fs::Metadata, classify: bool, displa
     } else if ft.is_dir() {
         'd'
     } else if ft.is_char_device() {
+        //A character device file in /dev is a representation of a piece of hardware (or sometimes a kernel-provided pseudo-device) inside the filesystem.
+        //-Real hardware devices : /dev/ttyS0 → serial port hardware // Keyboard, mouse, serial port
+        //Virtual / pseudo devices  : dev/random → kernel’s random number generator
         'c'
     } else if ft.is_block_device() {
+        //Used for devices that work in blocks (sectors), like disks
+        //Supports buffered access (reading/writing chunks).
+        // - USB storage → /dev/sdb, /dev/sdb1
         'b'
     } else if ft.is_fifo() {
+        //It’s a special file that lets processes communicate with each other:
+        // One process writes data to the FIFO.
+        // Another process reads the data in the same order it was written (queue-like behavior).
         'p'
     } else if ft.is_socket() {
+        //inter-process communication (IPC) Like TCP/IP sockets, but only work locally on the machine
         's'
     } else {
         '-'
     };
 
     let mode = meta_ref.permissions().mode();
-    let perms = format!(
+    let mut perms = format!(
         "{}{}{}{}{}{}{}{}{}",
         if mode & 0o400 != 0 { "r" } else { "-" },
         if mode & 0o200 != 0 { "w" } else { "-" },
@@ -261,6 +287,9 @@ fn print_ls_info(path: &PathBuf, metadata: &fs::Metadata, classify: bool, displa
         if mode & 0o002 != 0 { "w" } else { "-" },
         if mode & 0o001 != 0 { "x" } else { "-" },
     );
+    if has_acl(path) {
+        perms.push('+');
+    }
 
     let nlink = meta_ref.nlink();
     let uid = meta_ref.uid();
@@ -330,8 +359,22 @@ fn print_ls_info(path: &PathBuf, metadata: &fs::Metadata, classify: bool, displa
         .map(|group| group.name().to_string_lossy().into_owned())
         .unwrap_or_else(|| gid.to_string());
 
+    //if it's a regumar file or device file
+    let size_or_dev = if ft.is_char_device() || ft.is_block_device() {
+        //Returns a u64 called the raw device ID,
+        let rdev = metadata.rdev();
+        // Major number
+        // Identifies the driver class that handles this type of device.
+        // The kernel uses it to figure out which driver should process reads/writes for this device.
+        //Minor number : Identifies the specific device instance within that driver.
+        //major → which driver, minor → which device managed by that driver.
+        format!("{:>3}, {:>3}", major(rdev), minor(rdev))
+    } else {
+        format!("{:>8}", size)
+    };
+
     println!(
         "{}{} {:>3} {:<8} {:<8} {:>8} {} {}",
-        file_type, perms, nlink, user_name, group_name, size, time_str, name
+        file_type, perms, nlink, user_name, group_name, size_or_dev, time_str, name
     );
 }
