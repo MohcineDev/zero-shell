@@ -1,13 +1,13 @@
 // src/ls.rs
-use chrono::{DateTime, Local};
+use chrono::{DateTime, Datelike, Local};
 use colored::Colorize;
 use nix::sys::stat::{major, minor};
 use std::fs;
 use std::os::unix::fs::{FileTypeExt, MetadataExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
-//use terminal_size::{Width, terminal_size}; 
-use std::cmp::Ordering; 
+//use terminal_size::{Width, terminal_size};
+use std::cmp::Ordering;
 use users::{get_group_by_gid, get_user_by_uid};
 use xattr::list;
 
@@ -19,7 +19,6 @@ pub fn ls(args: &Vec<String>) {
     let mut classify = false; // -F
     let mut paths: Vec<PathBuf> = Vec::new();
 
- 
     // Parse flags
     for arg in args {
         if arg.starts_with("-") && arg != "-" {
@@ -151,7 +150,7 @@ pub fn ls(args: &Vec<String>) {
             }
         }
 
-        if long_fmt { 
+        if long_fmt {
             sort_ls_items(&mut long_items);
 
             for (n, m) in long_items {
@@ -159,17 +158,16 @@ pub fn ls(args: &Vec<String>) {
             }
         } else {
             // list.sort();
-             list.sort_by(|a, b|{
-                  let ka = sort_key(a);
-        let kb = sort_key(b);
+            list.sort_by(|a, b| {
+                let ka = sort_key(a);
+                let kb = sort_key(b);
 
-        ka.cmp(&kb) 
-
-             });
+                ka.cmp(&kb)
+            });
             print_entries(list);
         }
     }
-} 
+}
 use std::fs::Metadata;
 
 /// Returns the "sort key" ignoring leading punctuation
@@ -185,10 +183,18 @@ pub fn sort_ls_items(long_items: &mut Vec<(String, Metadata)>) {
         let b_name = &b.0;
 
         // "." and ".." always first
-        if a_name == "." { return Ordering::Less; }
-        if b_name == "." { return Ordering::Greater; }
-        if a_name == ".." { return Ordering::Less; }
-        if b_name == ".." { return Ordering::Greater; }
+        if a_name == "." {
+            return Ordering::Less;
+        }
+        if b_name == "." {
+            return Ordering::Greater;
+        }
+        if a_name == ".." {
+            return Ordering::Less;
+        }
+        if b_name == ".." {
+            return Ordering::Greater;
+        }
 
         // Compare alphabetically ignoring leading symbols & case
         let ka = sort_key(a_name);
@@ -297,28 +303,19 @@ fn print_ls_info(path: &PathBuf, metadata: &fs::Metadata, classify: bool, displa
 
     let modified = meta_ref.modified().unwrap_or(UNIX_EPOCH);
     let datetime: DateTime<Local> = modified.into();
-    let time_str = datetime.format("%b %e %H:%M").to_string();
+    let current_year = Local::now().year();
 
-    // let mut name = path.file_name()
-    //     .map(|s| s.to_string_lossy().to_string())
-    //     .unwrap_or_else(|| path.display().to_string());
+    let time_str = if datetime.year() == current_year {
+        datetime.format("%b %e %H:%M").to_string()
+    } else {
+        datetime.format("%b %e %Y").to_string()
+    };
+
     let mut name = display_name.to_string();
-
-    // if ft.is_symlink() {
-    //     if let Ok(target) = fs::read_link(path) {
-    //         name.push_str(&format!(" -> {}", target.display()));
-    //     }
-    // }
-
-    // if classify {
-    //     if ft.is_dir() {
-    //         name.push('/');
-    //     } else if mode & 0o111 != 0 {
-    //         name.push('*');
-    //     } else if ft.is_symlink() {
-    //         name.push('@');
-    //     }
-    // }
+    
+    if !name.chars().all(|c| c.is_alphanumeric()) && name != "."&& name != ".." {
+        name = format!("'{}'", name);
+    }
 
     if ft.is_symlink() {
         if let Ok(target) = fs::read_link(path) {

@@ -10,7 +10,7 @@ pub fn rm(args: &Vec<String>) {
     let mut recursive = false;
     let mut operands = Vec::new();
 
-    for arg in args { 
+    for arg in args {
         if arg.starts_with("-") {
             if arg != "-r" {
                 println!("rm: invalid option -- {:?}", arg);
@@ -29,7 +29,7 @@ pub fn rm(args: &Vec<String>) {
     }
     if recursive {
         for arg in operands {
-            if arg == "." || arg == ".." {
+            if arg == "." || arg == ".." || arg == "./" || arg == "../" {
                 eprintln!("rm refusing to remove '.' or '..' directory: skipping '.'");
                 continue;
             }
@@ -37,6 +37,25 @@ pub fn rm(args: &Vec<String>) {
             //Returns true if the path exists on disk and is pointing at a directory.
             let is_dir = path.is_dir();
             let is_file = path.is_file();
+            let metadata = match std::fs::symlink_metadata(&path) {
+                Ok(v) => v,
+                Err(_) => {
+                    eprintln!(
+                        "rm: can't remove '{}': No such file or directory",
+                        path.display()
+                    );
+                    continue;
+                }
+            };
+
+            if metadata.file_type().is_symlink() {
+                match std::fs::remove_file(&path) {
+                    Ok(_) => continue,
+                    Err(er) => {
+                        eprintln!("rm: failed to remove '{}': {}", arg, er);
+                    }
+                }
+            }
 
             if is_file {
                 if let Err(err) = std::fs::remove_file(&path) {
@@ -58,6 +77,26 @@ pub fn rm(args: &Vec<String>) {
             let path = PathBuf::from(arg);
             let is_dir = path.is_dir();
             let is_file = path.is_file();
+
+            let metadata = match std::fs::symlink_metadata(&path) {
+                Ok(v) => v,
+                Err(_) => {
+                    eprintln!(
+                        "rm: can't remove '{}': No such file or directory",
+                        path.display()
+                    );
+                    continue;
+                }
+            };
+
+            if metadata.file_type().is_symlink() {
+                match std::fs::remove_file(&path) {
+                    Ok(_) => continue,
+                    Err(er) => {
+                        eprintln!("rm: failed to remove '{}': {}", arg, er);
+                    }
+                }
+            }
 
             if is_dir {
                 eprintln!("rm: cannot remove '{}': Is a directory", arg);
