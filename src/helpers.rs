@@ -2,6 +2,7 @@ pub fn get_input(input: &mut String) -> Result<String, String> {
     match std::io::stdin().read_line(input) {
         Ok(bytes) => {
             if bytes == 0 {
+                println!("");
                 Err("EOF".to_string())
             } else {
                 Ok(input.to_string())

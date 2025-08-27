@@ -37,7 +37,6 @@ pub fn safe_println(msg: &str) {
 }
 
 pub fn print_welcome_msg() {
-    //  println!("{} ", "Welcome to 0-shell");
     safe_println("Welcome to 0-shell")
 }
 
@@ -47,8 +46,8 @@ pub fn read_input() -> String {
 
     loop {
         match open_quote {
-            Some('"' | '\'') => print_propmt("> "), // bash
-            // Some('\'') => print!("quote> "),
+            Some('"' | '\'') => print_propmt("> "), 
+            
             _ => print_propmt(&format!("~{} $ ", current_dir_name())),
         }
 
@@ -68,7 +67,6 @@ pub fn read_input() -> String {
             }
         }
 
-        // let quote_c = input.chars().filter(|&s| s == '"').count();
         for c in line.chars() {
             match (open_quote, c) {
                 (None, '"' | '\'') => open_quote = Some(c),
@@ -80,9 +78,7 @@ pub fn read_input() -> String {
         if open_quote.is_none() {
             break;
         }
-        // if quote_c % 2 == 0 {
-        //     break;
-        // }
+   
     }
 
     input
@@ -95,7 +91,6 @@ pub fn process_command(input: &str) {
 
     let command = input.parse::<Command>();
 
-    // println!("command: {:?}", command);
 
     match command {
         Ok(Command::Pwd) => pwd(),
@@ -107,7 +102,6 @@ pub fn process_command(input: &str) {
         Ok(Command::Echo(args)) => echo(&args),
         Ok(Command::Cat(paths)) => cat(&paths),
         Ok(Command::Cd(args)) => cd(&args),
-        // Ok(Command::Ls(args)) => (),
         Ok(Command::Ls(args)) => ls(&args),
         // Ok(Command::Empty) => {}
         Err(err) => println!("Error: {}", err),

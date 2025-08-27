@@ -6,10 +6,8 @@ use std::fs;
 use std::os::unix::fs::{FileTypeExt, MetadataExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
-//use terminal_size::{Width, terminal_size};
-use libc::strcoll;
-use std::cmp::Ordering;
-use std::ffi::CString;
+//use terminal_size::{Width, terminal_size}; 
+use std::cmp::Ordering; 
 use users::{get_group_by_gid, get_user_by_uid};
 use xattr::list;
 
@@ -21,13 +19,7 @@ pub fn ls(args: &Vec<String>) {
     let mut classify = false; // -F
     let mut paths: Vec<PathBuf> = Vec::new();
 
-    /*
-
-    -fal
-    -fla
-    -fllllla
-
-    */
+ 
     // Parse flags
     for arg in args {
         if arg.starts_with("-") && arg != "-" {
@@ -166,7 +158,14 @@ pub fn ls(args: &Vec<String>) {
                 print_ls_info(&path.join(&n), &m, classify, &n);
             }
         } else {
-            list.sort();
+            // list.sort();
+             list.sort_by(|a, b|{
+                  let ka = sort_key(a);
+        let kb = sort_key(b);
+
+        ka.cmp(&kb) 
+
+             });
             print_entries(list);
         }
     }
