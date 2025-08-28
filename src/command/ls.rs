@@ -2,12 +2,12 @@
 use chrono::{DateTime, Datelike, Local};
 use colored::Colorize;
 use nix::sys::stat::{major, minor};
+use std::cmp::{self, Ordering};
 use std::fs;
 use std::os::unix::fs::{FileTypeExt, MetadataExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
-//use terminal_size::{Width, terminal_size};
-use std::cmp::Ordering;
+use terminal_size::{Width, terminal_size};
 use users::{get_group_by_gid, get_user_by_uid};
 use xattr::list;
 
@@ -116,12 +116,12 @@ pub fn ls(args: &Vec<String>) {
                                                          */
                             //0o111 → octal mask ---x--x--x → execute bits for user, group, others.
                             //bitwise & : compares each pair of corresponding bits from the two numbers.
+                        } else if metadata.file_type().is_symlink() {
+                            name.push('@');
                         } else if metadata.permissions().mode() & 0o111 != 0 {
                             //checks “does this file have any execute permissions (owner, group, or others)”
                             // /means there is an exec permission =+> it's an executalble file 755
                             name.push('*');
-                        } else if metadata.file_type().is_symlink() {
-                            name.push('@');
                         }
                     }
                     list.push(name);
@@ -216,36 +216,38 @@ fn has_acl(path: &Path) -> bool {
 }
 
 fn print_entries(entries: Vec<String>) {
-    // let term_width: usize = if let Some((Width(w), _)) = terminal_size() {
-    //     w as usize
-    // } else {
-    //     80
-    // };
+    let term_width: usize = if let Some((Width(w), _)) = terminal_size() {
+        w as usize
+    } else {
+        80
+    }; 
+
+    let long_file = if let Some(m) = entries.iter().map(|f| f.len()).max() {
+        m
+    } else {
+        0
+    };
+    let col_w = long_file + 2;
+    let number_col = cmp::max(1, (term_width / col_w) + 1);
+    let number_row = (entries.len() + number_col - 1) / number_col;
 
     // let mut line_len = 0;
 
-    for entry in entries {
-        let mut n = String::new();
-        if entry.contains(" ") {
-            n.push('\'');
-            n.push_str(&entry);
-            n.push('\'');
-        } else {
-            n = entry.clone();
+    for r in 0..number_row {
+        for c in 0..number_col {
+            let i = c * number_row + r;
+            if i < entries.len() {
+                let mut name = entries[i].clone();
+                if needs_quotes(&name) && name != "." && name != ".." {
+                    name = format!("'{}'",  name);
+                }
+                print!("{:<term_width$}", name.red(), term_width = col_w);
+            }
         }
-        // let entry_len = n.len() + 2;
 
-        // if line_len + entry_len > term_width {
-        //     // add new line
-        //     println!();
-        //     line_len = 0;
-        // }
-
-        print!("{}  ", n.red());
-        //  line_len += entry_len;
+        println!();
+ 
     }
-
-    println!();
 }
 
 fn print_ls_info(path: &PathBuf, metadata: &fs::Metadata, classify: bool, display_name: &str) {
@@ -312,11 +314,10 @@ fn print_ls_info(path: &PathBuf, metadata: &fs::Metadata, classify: bool, displa
     };
 
     let mut name = display_name.to_string();
-    
-    if !name.chars().all(|c| c.is_alphanumeric()) && name != "."&& name != ".." {
+
+    if needs_quotes(&name) && name != "." && name != ".." {
         name = format!("'{}'", name);
     }
-
     if ft.is_symlink() {
         if let Ok(target) = fs::read_link(path) {
             let mut target_name = target.display().to_string();
@@ -345,6 +346,8 @@ fn print_ls_info(path: &PathBuf, metadata: &fs::Metadata, classify: bool, displa
             name.push('/');
         } else if mode & 0o111 != 0 {
             name.push('*');
+        } else if metadata.file_type().is_symlink() {
+            name.push('@');
         }
     }
 
@@ -373,4 +376,18 @@ fn print_ls_info(path: &PathBuf, metadata: &fs::Metadata, classify: bool, displa
         "{}{} {:>3} {:<8} {:<8} {:>8} {} {}",
         file_type, perms, nlink, user_name, group_name, size_or_dev, time_str, name
     );
+}
+
+
+fn needs_quotes(name: &str) -> bool {
+    
+    if name.chars().any(|c| c.is_whitespace()) {
+        return true;
+    }
+    
+    if !name.chars().any(|c| c.is_alphanumeric()) {
+        return true;
+    }
+
+    false
 }

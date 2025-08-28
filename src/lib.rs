@@ -49,7 +49,7 @@ pub fn read_input() -> String {
             Some('"' | '\'') => print_propmt("> "), 
             
             _ => print_propmt(&format!("$ ")),
-            // _ => print_propmt(&format!("~{} $ ", current_dir_name())),
+         //  _ => print_propmt(&format!("~{} $ ", current_dir_name())),
         }
 
         let mut line = String::new();

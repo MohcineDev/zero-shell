@@ -1,7 +1,6 @@
 use std::fs;
 use std::path::Path;
 
-use crate::exit::exit;
 use crate::helpers::get_input;
 
 pub fn cat(paths: &Vec<String>) {
