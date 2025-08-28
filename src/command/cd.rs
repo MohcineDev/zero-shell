@@ -36,8 +36,7 @@ pub fn cd(args: &Vec<String>) {
         Some(target) => target.to_string(),
     };
     //get current
-
-    // let curr = env::current_dir()?.to_string_lossy().into_owned();
+ 
 
     match env::set_current_dir(&target) {
         Ok(_) => {

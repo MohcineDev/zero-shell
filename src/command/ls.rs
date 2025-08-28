@@ -85,7 +85,8 @@ pub fn ls(args: &Vec<String>) {
         for entry in entries {
             if let Ok(entry) = entry {
                 let file_name = entry.file_name();
-                let file_name_str = file_name.to_string_lossy();
+                let file_name_str = file_name.display().to_string();
+                // let file_name_str = file_name.to_string_lossy();
 
                 if !show_all && file_name_str.starts_with('.') {
                     continue;
@@ -196,7 +197,6 @@ pub fn sort_ls_items(long_items: &mut Vec<(String, Metadata)>) {
             return Ordering::Greater;
         }
 
-        // Compare alphabetically ignoring leading symbols & case
         let ka = sort_key(a_name);
         let kb = sort_key(b_name);
 
@@ -220,7 +220,7 @@ fn print_entries(entries: Vec<String>) {
         w as usize
     } else {
         80
-    }; 
+    };
 
     let long_file = if let Some(m) = entries.iter().map(|f| f.len()).max() {
         m
@@ -238,15 +238,15 @@ fn print_entries(entries: Vec<String>) {
             let i = c * number_row + r;
             if i < entries.len() {
                 let mut name = entries[i].clone();
-                if needs_quotes(&name) && name != "." && name != ".." {
-                    name = format!("'{}'",  name);
+                if add_quotes(&name) && name != "." && name != ".." {
+                    name = format!("'{}'", name);
                 }
-                print!("{:<term_width$}", name.red(), term_width = col_w);
+                //align left and add spaces until reaches n_width = word + spaces
+                print!("{:<n_width$}", name.red(), n_width = col_w);
             }
         }
 
         println!();
- 
     }
 }
 
@@ -287,8 +287,8 @@ fn print_ls_info(path: &PathBuf, metadata: &fs::Metadata, classify: bool, displa
         if mode & 0o400 != 0 { "r" } else { "-" },
         if mode & 0o200 != 0 { "w" } else { "-" },
         if mode & 0o100 != 0 { "x" } else { "-" },
-        if mode & 0o040 != 0 { "r" } else { "-" },
-        if mode & 0o020 != 0 { "w" } else { "-" },
+        if mode & 0o040 != 0 { "r" } else { "-" }, // 000 100 000
+        if mode & 0o020 != 0 { "w" } else { "-" }, //000 001 000
         if mode & 0o010 != 0 { "x" } else { "-" },
         if mode & 0o004 != 0 { "r" } else { "-" },
         if mode & 0o002 != 0 { "w" } else { "-" },
@@ -310,12 +310,12 @@ fn print_ls_info(path: &PathBuf, metadata: &fs::Metadata, classify: bool, displa
     let time_str = if datetime.year() == current_year {
         datetime.format("%b %e %H:%M").to_string()
     } else {
-        datetime.format("%b %e %Y").to_string()
+        datetime.format("%b %e  %Y").to_string()
     };
 
     let mut name = display_name.to_string();
 
-    if needs_quotes(&name) && name != "." && name != ".." {
+    if add_quotes(&name) && name != "." && name != ".." {
         name = format!("'{}'", name);
     }
     if ft.is_symlink() {
@@ -341,23 +341,27 @@ fn print_ls_info(path: &PathBuf, metadata: &fs::Metadata, classify: bool, displa
             name.push_str(&format!(" -> {}", target_name));
         }
     } else if classify {
-        // decorate non-symlinks
-        if ft.is_dir() {
+        if metadata.file_type().is_symlink() {
+            name.push('@');
+        } else if ft.is_dir() {
             name.push('/');
         } else if mode & 0o111 != 0 {
             name.push('*');
-        } else if metadata.file_type().is_symlink() {
-            name.push('@');
         }
     }
+ 
+ 
+    let user_name = get_user_by_uid(uid).map_or_else(
+        || uid.to_string(),
+        |user| user.name().display().to_string()
+    );
 
-    let user_name = get_user_by_uid(uid)
-        .map(|user| user.name().to_string_lossy().into_owned())
-        .unwrap_or_else(|| uid.to_string());
-    let group_name = get_group_by_gid(gid)
-        .map(|group| group.name().to_string_lossy().into_owned())
-        .unwrap_or_else(|| gid.to_string());
+       let group_name = get_group_by_gid(gid).map_or_else(
+        || gid.to_string(),
+        |group| group.name().display().to_string()
+    );
 
+ 
     //if it's a regumar file or device file
     let size_or_dev = if ft.is_char_device() || ft.is_block_device() {
         //Returns a u64 called the raw device ID,
@@ -371,20 +375,20 @@ fn print_ls_info(path: &PathBuf, metadata: &fs::Metadata, classify: bool, displa
     } else {
         format!("{:>8}", size)
     };
+//                print!("{:<n_width$}", name.red(), n_width = col_w);
+
 
     println!(
-        "{}{} {:>3} {:<8} {:<8} {:>8} {} {}",
+        "{}{:<4} {:>3} {:<8} {:<10} {} {} {}",
         file_type, perms, nlink, user_name, group_name, size_or_dev, time_str, name
     );
 }
 
-
-fn needs_quotes(name: &str) -> bool {
-    
+fn add_quotes(name: &str) -> bool {
     if name.chars().any(|c| c.is_whitespace()) {
         return true;
     }
-    
+
     if !name.chars().any(|c| c.is_alphanumeric()) {
         return true;
     }
