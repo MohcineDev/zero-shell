@@ -349,19 +349,15 @@ fn print_ls_info(path: &PathBuf, metadata: &fs::Metadata, classify: bool, displa
             name.push('*');
         }
     }
- 
- 
-    let user_name = get_user_by_uid(uid).map_or_else(
-        || uid.to_string(),
-        |user| user.name().display().to_string()
-    );
 
-       let group_name = get_group_by_gid(gid).map_or_else(
+    let user_name = get_user_by_uid(uid)
+        .map_or_else(|| uid.to_string(), |user| user.name().display().to_string());
+
+    let group_name = get_group_by_gid(gid).map_or_else(
         || gid.to_string(),
-        |group| group.name().display().to_string()
+        |group| group.name().display().to_string(),
     );
 
- 
     //if it's a regumar file or device file
     let size_or_dev = if ft.is_char_device() || ft.is_block_device() {
         //Returns a u64 called the raw device ID,
@@ -375,8 +371,7 @@ fn print_ls_info(path: &PathBuf, metadata: &fs::Metadata, classify: bool, displa
     } else {
         format!("{:>8}", size)
     };
-//                print!("{:<n_width$}", name.red(), n_width = col_w);
-
+    //                print!("{:<n_width$}", name.red(), n_width = col_w);
 
     println!(
         "{}{:<4} {:>3} {:<8} {:<10} {} {} {}",

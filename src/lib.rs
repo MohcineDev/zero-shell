@@ -46,10 +46,10 @@ pub fn read_input() -> String {
 
     loop {
         match open_quote {
-            Some('"' | '\'') => print_propmt("> "), 
-            
+            Some('"' | '\'') => print_propmt("> "),
+
             _ => print_propmt(&format!("$ ")),
-         //  _ => print_propmt(&format!("~{} $ ", current_dir_name())),
+            //  _ => print_propmt(&format!("~{} $ ", current_dir_name())),
         }
 
         let mut line = String::new();
@@ -79,7 +79,6 @@ pub fn read_input() -> String {
         if open_quote.is_none() {
             break;
         }
-   
     }
 
     input
@@ -91,7 +90,6 @@ pub fn process_command(input: &str) {
     }
 
     let command = input.parse::<Command>();
-
 
     match command {
         Ok(Command::Pwd) => pwd(),
