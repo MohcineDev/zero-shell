@@ -2,7 +2,7 @@
 use chrono::{DateTime, Datelike, Local};
 use colored::Colorize;
 use nix::sys::stat::{major, minor};
-use std::cmp::{self, Ordering};
+use std::cmp::Ordering;
 use std::fs;
 use std::os::unix::fs::{FileTypeExt, MetadataExt, PermissionsExt};
 use std::path::{Path, PathBuf};
@@ -52,7 +52,8 @@ pub fn ls(args: &Vec<String>) {
             Ok(m) => m,
             Err(err) => {
                 eprintln!("ls: {}: {}", path.display().to_string(), err);
-                return;
+                continue;
+                // return;
             }
         };
 
@@ -77,11 +78,38 @@ pub fn ls(args: &Vec<String>) {
 
         let mut list = Vec::new();
         let mut long_items: Vec<(String, fs::Metadata)> = Vec::new();
+        let mut long_items_total: Vec<(String, fs::Metadata)> = Vec::new();
 
+        if let Ok(meta) = std::fs::symlink_metadata(".") {
+            long_items_total.push((".".to_string(), meta));
+        }
+        if let Ok(meta) = std::fs::symlink_metadata("..") {
+            long_items_total.push(("..".to_string(), meta));
+        }
+
+        if show_all && classify {
+            list.push("./".to_string());
+            list.push("../".to_string());
+
+            if let Ok(meta) = std::fs::symlink_metadata(".") {
+                long_items.push((".".to_string(), meta));
+            }
+            if let Ok(meta) = std::fs::symlink_metadata("..") {
+                long_items.push(("..".to_string(), meta));
+            }
+        } else if show_all {
+            list.push(".".to_string());
+            list.push("..".to_string());
+            if let Ok(meta) = std::fs::symlink_metadata(".") {
+                long_items.push((".".to_string(), meta));
+            }
+            if let Ok(meta) = std::fs::symlink_metadata("..") {
+                long_items.push(("..".to_string(), meta));
+            }
+        }
         /*
-        ".", ".." Those two entries aren’t real directory entries on modern Unix-like filesystems — they’re “virtual” entries the kernel provides for navigation. The ls program prints them manually when -a is used.
+        ".", ".." “virtual” entries the kernel provides for navigation.
          */
-
         for entry in entries {
             if let Ok(entry) = entry {
                 let file_name = entry.file_name();
@@ -91,7 +119,6 @@ pub fn ls(args: &Vec<String>) {
                 if !show_all && file_name_str.starts_with('.') {
                     continue;
                 }
-
                 let metadata = match entry.metadata() {
                     Ok(m) => m,
                     Err(_) => continue,
@@ -99,7 +126,9 @@ pub fn ls(args: &Vec<String>) {
 
                 if long_fmt {
                     // push to sort
-                    long_items.push((file_name_str.to_string(), metadata));
+                    long_items.push((file_name_str.to_string(), metadata.clone()));
+                    long_items_total.push((file_name_str.to_string(), metadata));
+
                     // print_ls_info(&file_name_str, &metadata, classify);
                 } else {
                     let mut name = file_name_str.to_string();
@@ -131,29 +160,10 @@ pub fn ls(args: &Vec<String>) {
             }
         }
 
-        if show_all && classify {
-            list.push("./".to_string());
-            list.push("../".to_string());
-            if let Ok(meta) = std::fs::metadata(".") {
-                long_items.push((".".to_string(), meta));
-            }
-            if let Ok(meta) = std::fs::metadata("..") {
-                long_items.push(("..".to_string(), meta));
-            }
-        } else if show_all {
-            list.push(".".to_string());
-            list.push("..".to_string());
-            if let Ok(meta) = std::fs::metadata(".") {
-                long_items.push((".".to_string(), meta));
-            }
-            if let Ok(meta) = std::fs::metadata("..") {
-                long_items.push(("..".to_string(), meta));
-            }
-        }
-
         if long_fmt {
-            sort_ls_items(&mut long_items);
+            print_total(&long_items_total, show_all);
 
+            sort_ls_items(&mut long_items);
             for (n, m) in long_items {
                 print_ls_info(&path.join(&n), &m, classify, &n);
             }
@@ -169,6 +179,16 @@ pub fn ls(args: &Vec<String>) {
         }
     }
 }
+
+fn print_total(entries: &[(String, Metadata)], show_all: bool) {
+    let total_blocks: u64 = entries
+        .iter()
+        .filter(|(name, _)| show_all || (!name.starts_with(".") && name != "..")) // Include . and .. only if show_all // Exclude . and ..
+        .map(|(_, m)| m.blocks())
+        .sum();
+    println!("total {}", total_blocks);
+}
+
 use std::fs::Metadata;
 
 /// Returns the "sort key" ignoring leading punctuation
@@ -222,30 +242,53 @@ fn print_entries(entries: Vec<String>) {
         80
     };
 
-    let long_file = if let Some(m) = entries.iter().map(|f| f.len()).max() {
-        m
-    } else {
-        0
-    };
-    let col_w = long_file + 2;
-    let number_col = cmp::max(1, (term_width / col_w) + 1);
-    let number_row = (entries.len() + number_col - 1) / number_col;
+    if entries.is_empty() {
+        return;
+    }
 
-    // let mut line_len = 0;
+    let n = entries.len();
+    let mut number_row = n;
+    let mut number_col = 1;
+    let mut col_widths = vec![0];
 
-    for r in 0..number_row {
-        for c in 0..number_col {
-            let i = c * number_row + r;
-            if i < entries.len() {
-                let mut name = entries[i].clone();
-                if add_quotes(&name) && name != "." && name != ".." {
-                    name = format!("'{}'", name);
+    // test how many rows i need to print the output
+    for rows in 1..=n {
+        let cols = (n + rows - 1) / rows;
+
+        //n = 10 and rows = 3,  cols = ceil(10/3) = 4
+        let mut widths = vec![0; cols];
+        for c in 0..cols {
+            for r in 0..rows {
+                let i = r + c * rows;
+                if i < n {
+                    widths[c] = widths[c].max(entries[i].len());
                 }
-                //align left and add spaces until reaches n_width = word + spaces
-                print!("{:<n_width$}", name.red(), n_width = col_w);
             }
         }
 
+        // total width
+        let total: usize = widths.iter().map(|w| w + 4).sum();
+        if total <= term_width {
+            number_row = rows;
+            number_col = cols;
+            col_widths = widths;
+            break;
+        }
+    }
+
+    // Print
+    for r in 0..number_row {
+        for c in 0..number_col {
+            let i = r + c * number_row;
+            if i < n {
+                let mut name = entries[i].clone();
+                if add_quotes(&name) {
+                    name = format!("'{}'", name);
+                }
+                let pad = col_widths[c] + 4;
+                print!("{:<width$}", name.red(), width = pad);
+            }
+        }
         println!();
     }
 }
@@ -260,7 +303,6 @@ fn print_ls_info(path: &PathBuf, metadata: &fs::Metadata, classify: bool, displa
     } else if ft.is_dir() {
         'd'
     } else if ft.is_char_device() {
-        //A character device file in /dev is a representation of a piece of hardware (or sometimes a kernel-provided pseudo-device) inside the filesystem.
         //-Real hardware devices : /dev/ttyS0 → serial port hardware // Keyboard, mouse, serial port
         //Virtual / pseudo devices  : dev/random → kernel’s random number generator
         'c'
@@ -283,6 +325,7 @@ fn print_ls_info(path: &PathBuf, metadata: &fs::Metadata, classify: bool, displa
 
     let mode = meta_ref.permissions().mode();
     let mut perms = format!(
+        // -
         "{}{}{}{}{}{}{}{}{}",
         if mode & 0o400 != 0 { "r" } else { "-" },
         if mode & 0o200 != 0 { "w" } else { "-" },
@@ -318,6 +361,7 @@ fn print_ls_info(path: &PathBuf, metadata: &fs::Metadata, classify: bool, displa
     if add_quotes(&name) && name != "." && name != ".." {
         name = format!("'{}'", name);
     }
+
     if ft.is_symlink() {
         if let Ok(target) = fs::read_link(path) {
             let mut target_name = target.display().to_string();
@@ -371,7 +415,6 @@ fn print_ls_info(path: &PathBuf, metadata: &fs::Metadata, classify: bool, displa
     } else {
         format!("{:>8}", size)
     };
-    //                print!("{:<n_width$}", name.red(), n_width = col_w);
 
     println!(
         "{}{:<4} {:>3} {:<8} {:<10} {} {} {}",
@@ -380,6 +423,9 @@ fn print_ls_info(path: &PathBuf, metadata: &fs::Metadata, classify: bool, displa
 }
 
 fn add_quotes(name: &str) -> bool {
+    if name == "." || name == ".." || name == "./" || name == "../" {
+        return false;
+    }
     if name.chars().any(|c| c.is_whitespace()) {
         return true;
     }

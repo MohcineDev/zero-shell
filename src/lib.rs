@@ -95,13 +95,13 @@ pub fn process_command(input: &str) {
         Ok(Command::Pwd) => pwd(),
         Ok(Command::Exit) => exit(),
         Ok(Command::Rm(paths)) => rm(&paths),
-        Ok(Command::Mv(paths)) => mv(&paths[0..paths.len() - 1], &paths[paths.len() - 1]),
-        Ok(Command::Mkdir(paths)) => mkdir(paths),
-        Ok(Command::Cp(paths)) => cp(&paths[0..paths.len() - 1], &paths[paths.len() - 1]),
+        Ok(Command::Mv(paths)) => mv(&paths),
+        Ok(Command::Mkdir(paths)) => mkdir(&paths),
+        Ok(Command::Cp(paths)) => cp(&paths),
         Ok(Command::Echo(args)) => echo(&args),
         Ok(Command::Cat(paths)) => cat(&paths),
         Ok(Command::Cd(args)) => cd(&args),
-        Ok(Command::Ls(args)) => ls(&args),
+        Ok(Command::Ls(args)) => (),
         // Ok(Command::Empty) => {}
         Err(err) => println!("Error: {}", err),
     }

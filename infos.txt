@@ -67,3 +67,17 @@ The directory file is just a mapping from names to inode numbers
 
 ls /usr/bin -Fla
 ls -Fla /dev
+ls /usr/bin -l
+
+total
+format
+echo
+nitctl|
+drwxr-xr-x   4 root    root             460 Aug 27 14:23 input/
+crw-r--r--   1 root    root        1,    11 Aug 27 14:23 kmsg
+crw-rw----+  1 root    kvm        10,   232 Aug 27 14:23 kvm
+lrwxrwxrwx   1 root    root              28 Aug 27 14:23 log -> /run/systemd/journal/dev-log=
+
+///
+drwxrwxrwt   2 root    root              40 Aug 27 14:23 mqueue/
+crw-------   1 root    root       90,     0 Aug 27 14:23 m
