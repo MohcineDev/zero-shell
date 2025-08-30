@@ -92,10 +92,10 @@ pub fn ls(args: &Vec<String>) {
             list.push("../".to_string());
 
             if let Ok(meta) = std::fs::symlink_metadata(path.join(".")) {
-                long_items.push(("./".to_string(), meta));
+                long_items.push((".".to_string(), meta));
             }
             if let Ok(meta) = std::fs::symlink_metadata(path.join("..")) {
-                long_items.push(("../".to_string(), meta));
+                long_items.push(("..".to_string(), meta));
             }
         } else if show_all {
             list.push(".".to_string());
@@ -156,6 +156,12 @@ pub fn ls(args: &Vec<String>) {
                                 // /means there is an exec permission =+> it's an executalble file 755
                                 name.push('*');
                             }
+                            else if metadata.file_type().is_fifo() {
+                                name.push('|');
+                            } else if metadata.file_type().is_socket() {
+                                name.push('=');
+                            }
+
                         }
                         list.push(name);
                     }
@@ -204,7 +210,7 @@ use std::fs::Metadata;
 fn print_total(entries: &[(String, Metadata)]) {
     let mut total_blocks: u64 = 0;
 
-    for (name, metadata) in entries.iter() {
+    for (_, metadata) in entries.iter() {
         // Skip the '..' entry if not in 'ls -al' mode
         // if !show_all && (name == ".." ||name == "../"  ){
         //     continue;
@@ -368,6 +374,15 @@ fn print_ls_info(path: &PathBuf, metadata: &fs::Metadata, classify: bool, displa
         if mode & 0o002 != 0 { "w" } else { "-" },
         if mode & 0o001 != 0 { "x" } else { "-" },
     );
+    if mode & 0o1000 != 0 {
+        if mode & 0o001 != 0 {
+            perms.pop(); // Remove x 
+            perms.push('t'); // Add 't' for sticky bit with execute permission
+        } else {
+            perms.pop();
+            perms.push('T'); // Add 'T' for sticky bit without execute permission
+        }
+    }
     if has_acl(path) {
         perms.push('+');
     }
@@ -409,13 +424,30 @@ fn print_ls_info(path: &PathBuf, metadata: &fs::Metadata, classify: bool, displa
                         target_name.push('/');
                     } else if target_meta.permissions().mode() & 0o111 != 0 {
                         target_name.push('*');
+                    }else if target_meta.file_type().is_fifo() {
+                        target_name.push('|');
+                    } else if target_meta.file_type().is_socket() {
+                        target_name.push('=');
                     }
                 }
             }
 
             name.push_str(&format!(" -> {}", target_name));
         }
-    } else if classify {
+    } 
+    if classify && !ft.is_symlink(){
+        if ft.is_dir() {
+            name.push('/');
+        } else if ft.is_file() && mode & 0o111 != 0 {
+            name.push('*');
+        } else if ft.is_fifo() {
+            name.push('|');
+        } else if ft.is_socket() {
+            name.push('=');
+        }
+    }
+    /*
+    if classify {
         if metadata.file_type().is_symlink() {
             name.push('@');
         } else if ft.is_dir() {
@@ -425,6 +457,8 @@ fn print_ls_info(path: &PathBuf, metadata: &fs::Metadata, classify: bool, displa
         }
     }
 
+
+    */
     let user_name = get_user_by_uid(uid)
         .map_or_else(|| uid.to_string(), |user| user.name().display().to_string());
 
@@ -448,7 +482,7 @@ fn print_ls_info(path: &PathBuf, metadata: &fs::Metadata, classify: bool, displa
     };
 
     println!(
-        "{}{:<4} {:>3} {:<8} {:<10} {} {} {}",
+        "{}{:<10} {:>3} {:<8} {:<10} {} {} {}",
         file_type, perms, nlink, user_name, group_name, size_or_dev, time_str, name
     );
 }
