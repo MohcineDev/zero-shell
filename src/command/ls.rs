@@ -67,6 +67,10 @@ pub fn ls(args: &Vec<String>) {
             continue;
         }
         // dir
+        let mut list = Vec::new();
+        let mut long_items: Vec<(String, fs::Metadata)> = Vec::new();
+        let mut long_items_total: Vec<(String, fs::Metadata)> = Vec::new();
+
         // Returns an iterator over the entries within a directory.
         let entries = match fs::read_dir(path.display().to_string()) {
             Ok(e) => e,
@@ -76,34 +80,30 @@ pub fn ls(args: &Vec<String>) {
             }
         };
 
-        let mut list = Vec::new();
-        let mut long_items: Vec<(String, fs::Metadata)> = Vec::new();
-        let mut long_items_total: Vec<(String, fs::Metadata)> = Vec::new();
-
-        if let Ok(meta) = std::fs::symlink_metadata(".") {
-            long_items_total.push((".".to_string(), meta));
+        if let Ok(meta) = std::fs::symlink_metadata(path.join(".")) {
+            long_items_total.push(("./".to_string(), meta));
         }
-        if let Ok(meta) = std::fs::symlink_metadata("..") {
-            long_items_total.push(("..".to_string(), meta));
+        if let Ok(meta) = std::fs::symlink_metadata(path.join("..")) {
+            long_items_total.push(("../".to_string(), meta));
         }
 
         if show_all && classify {
             list.push("./".to_string());
             list.push("../".to_string());
 
-            if let Ok(meta) = std::fs::symlink_metadata(".") {
-                long_items.push((".".to_string(), meta));
+            if let Ok(meta) = std::fs::symlink_metadata(path.join(".")) {
+                long_items.push(("./".to_string(), meta));
             }
-            if let Ok(meta) = std::fs::symlink_metadata("..") {
-                long_items.push(("..".to_string(), meta));
+            if let Ok(meta) = std::fs::symlink_metadata(path.join("..")) {
+                long_items.push(("../".to_string(), meta));
             }
         } else if show_all {
             list.push(".".to_string());
             list.push("..".to_string());
-            if let Ok(meta) = std::fs::symlink_metadata(".") {
+            if let Ok(meta) = std::fs::symlink_metadata(path.join(".")) {
                 long_items.push((".".to_string(), meta));
             }
-            if let Ok(meta) = std::fs::symlink_metadata("..") {
+            if let Ok(meta) = std::fs::symlink_metadata(path.join("..")) {
                 long_items.push(("..".to_string(), meta));
             }
         }
@@ -114,54 +114,63 @@ pub fn ls(args: &Vec<String>) {
             if let Ok(entry) = entry {
                 let file_name = entry.file_name();
                 let file_name_str = file_name.display().to_string();
-                // let file_name_str = file_name.to_string_lossy();
-
-                if !show_all && file_name_str.starts_with('.') {
+                if file_name_str == "." || file_name_str == ".." {
                     continue;
                 }
-                let metadata = match entry.metadata() {
+                // if !show_all && file_name_str.starts_with('.') {
+                //     continue;
+                // }
+
+                let metadata = match fs::symlink_metadata(entry.path()) {
                     Ok(m) => m,
                     Err(_) => continue,
                 };
-
+                long_items_total.push((file_name_str.clone(), metadata.clone()));
                 if long_fmt {
-                    // push to sort
-                    long_items.push((file_name_str.to_string(), metadata.clone()));
-                    long_items_total.push((file_name_str.to_string(), metadata));
-
-                    // print_ls_info(&file_name_str, &metadata, classify);
-                } else {
-                    let mut name = file_name_str.to_string();
-                    if classify {
-                        if metadata.is_dir() {
-                            name.push('/');
-                            //mode = permission
-                            //0o755 → rwxr-xr-x
-                            //0o644 → rw-r--r--
-
-                            /*
-                            0o001 → "others can execute"
-                            0o010 → "group can execute"
-                            0o100 → "owner can execute"
-                                                         */
-                            //0o111 → octal mask ---x--x--x → execute bits for user, group, others.
-                            //bitwise & : compares each pair of corresponding bits from the two numbers.
-                        } else if metadata.file_type().is_symlink() {
-                            name.push('@');
-                        } else if metadata.permissions().mode() & 0o111 != 0 {
-                            //checks “does this file have any execute permissions (owner, group, or others)”
-                            // /means there is an exec permission =+> it's an executalble file 755
-                            name.push('*');
-                        }
+                    if show_all || !file_name_str.starts_with('.') {
+                        long_items.push((file_name_str, metadata));
                     }
-                    list.push(name);
+                    // long_items.push((file_name_str.clone(), metadata.clone()));
+                    // long_items_total.push((file_name_str, metadata));
+                } else {
+                    if show_all || !file_name_str.starts_with('.') {
+                        let mut name = file_name_str.to_string();
+                        if classify {
+                            if metadata.is_dir() {
+                                name.push('/');
+                                //mode = permission
+                                //0o755 → rwxr-xr-x
+                                //0o644 → rw-r--r--
+
+                                /*
+                                0o001 → "others can execute"
+                                0o010 → "group can execute"
+                                0o100 → "owner can execute"
+                                                             */
+                                //0o111 → octal mask ---x--x--x → execute bits for user, group, others.
+                                //bitwise & : compares each pair of corresponding bits from the two numbers.
+                            } else if metadata.file_type().is_symlink() {
+                                name.push('@');
+                            } else if metadata.permissions().mode() & 0o111 != 0 {
+                                //checks “does this file have any execute permissions (owner, group, or others)”
+                                // /means there is an exec permission =+> it's an executalble file 755
+                                name.push('*');
+                            }
+                        }
+                        list.push(name);
+                    }
                     // print!("{}", file_name_str)
                 }
             }
         }
 
         if long_fmt {
-            print_total(&long_items_total, show_all);
+            if show_all {
+                print_total(&long_items_total);
+            } else {
+                print_total(&long_items);
+            }
+            // print_total(&long_items_total, show_all);
 
             sort_ls_items(&mut long_items);
             for (n, m) in long_items {
@@ -180,16 +189,38 @@ pub fn ls(args: &Vec<String>) {
     }
 }
 
-fn print_total(entries: &[(String, Metadata)], show_all: bool) {
-    let total_blocks: u64 = entries
-        .iter()
-        .filter(|(name, _)| show_all || (!name.starts_with(".") && name != "..")) // Include . and .. only if show_all // Exclude . and ..
-        .map(|(_, m)| m.blocks())
-        .sum();
-    println!("total {}", total_blocks);
-}
+// fn print_total(entries: &[(String, Metadata)], show_all: bool) {
+//     let total_blocks: u64 = entries
+//         .iter()
+//         .filter(|(name, _)| show_all || (!name.starts_with(".") && name != ".."))
+//         // Include . and .. only if show_all // Exclude . and ..
+//         .map(|(_, m)| m.blocks())
+//         .sum();
+//     println!("total {}", total_blocks/2);
+// }
 
 use std::fs::Metadata;
+
+fn print_total(entries: &[(String, Metadata)]) {
+    let mut total_blocks: u64 = 0;
+
+    for (name, metadata) in entries.iter() {
+        // Skip the '..' entry if not in 'ls -al' mode
+        // if !show_all && (name == ".." ||name == "../"  ){
+        //     continue;
+        // }
+
+        let file_type = metadata.file_type();
+        
+        // Sum block counts for all files, but treat special files'
+        // block counts as zero, which is the standard 'ls' behavior.
+        if file_type.is_dir() || file_type.is_file() {
+            total_blocks += metadata.blocks();
+        }
+    }
+    
+    println!("total {}", total_blocks / 2);
+}
 
 /// Returns the "sort key" ignoring leading punctuation
 fn sort_key(name: &str) -> String {
