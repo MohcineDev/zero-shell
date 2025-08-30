@@ -36,7 +36,6 @@ pub fn cd(args: &Vec<String>) {
         Some(target) => target.to_string(),
     };
     //get current
- 
 
     match env::set_current_dir(&target) {
         Ok(_) => {

@@ -46,10 +46,10 @@ pub fn read_input() -> String {
 
     loop {
         match open_quote {
-            Some('"' | '\'') => print_propmt("> "), 
-            
+            Some('"' | '\'') => print_propmt("> "),
+
             _ => print_propmt(&format!("$ ")),
-         //  _ => print_propmt(&format!("~{} $ ", current_dir_name())),
+            //  _ => print_propmt(&format!("~{} $ ", current_dir_name())),
         }
 
         let mut line = String::new();
@@ -79,7 +79,6 @@ pub fn read_input() -> String {
         if open_quote.is_none() {
             break;
         }
-   
     }
 
     input
@@ -92,18 +91,17 @@ pub fn process_command(input: &str) {
 
     let command = input.parse::<Command>();
 
-
     match command {
         Ok(Command::Pwd) => pwd(),
         Ok(Command::Exit) => exit(),
         Ok(Command::Rm(paths)) => rm(&paths),
-        Ok(Command::Mv(paths)) => mv(&paths[0..paths.len() - 1], &paths[paths.len() - 1]),
-        Ok(Command::Mkdir(paths)) => mkdir(paths),
-        Ok(Command::Cp(paths)) => cp(&paths[0..paths.len() - 1], &paths[paths.len() - 1]),
+        Ok(Command::Mv(paths)) => mv(&paths),
+        Ok(Command::Mkdir(paths)) => mkdir(&paths),
+        Ok(Command::Cp(paths)) => cp(&paths),
         Ok(Command::Echo(args)) => echo(&args),
         Ok(Command::Cat(paths)) => cat(&paths),
         Ok(Command::Cd(args)) => cd(&args),
-        Ok(Command::Ls(args)) => ls(&args),
+        Ok(Command::Ls(args)) => (),
         // Ok(Command::Empty) => {}
         Err(err) => println!("Error: {}", err),
     }
