@@ -2,7 +2,7 @@
 use chrono::{DateTime, Datelike, Local};
 use colored::Colorize;
 use nix::sys::stat::{major, minor};
-use std::cmp::{self, Ordering};
+use std::cmp::{ Ordering};
 use std::fs;
 use std::os::unix::fs::{FileTypeExt, MetadataExt, PermissionsExt};
 use std::path::{Path, PathBuf};
@@ -79,7 +79,7 @@ pub fn ls(args: &Vec<String>) {
         let mut long_items: Vec<(String, fs::Metadata)> = Vec::new();
 
         /*
-        ".", ".." Those two entries aren’t real directory entries on modern Unix-like filesystems — they’re “virtual” entries the kernel provides for navigation. The ls program prints them manually when -a is used.
+        ".", ".." “virtual” entries the kernel provides for navigation.
          */
 
         for entry in entries {
@@ -222,33 +222,90 @@ fn print_entries(entries: Vec<String>) {
         80
     };
 
-    let long_file = if let Some(m) = entries.iter().map(|f| f.len()).max() {
-        m
-    } else {
-        0
-    };
-    let col_w = long_file + 2;
-    let number_col = cmp::max(1, (term_width / col_w) + 1);
-    let number_row = (entries.len() + number_col - 1) / number_col;
+    if entries.is_empty() {
+        return;
+    }
 
-    // let mut line_len = 0;
+    let n = entries.len();
+    let mut number_row = n; 
+    let mut number_col = 1;
+    let mut col_widths = vec![0];
 
-    for r in 0..number_row {
-        for c in 0..number_col {
-            let i = c * number_row + r;
-            if i < entries.len() {
-                let mut name = entries[i].clone();
-                if add_quotes(&name) && name != "." && name != ".." {
-                    name = format!("'{}'", name);
+ 
+ // test how many rows i need to print the output
+    for rows in 1..=n {
+        let cols = (n + rows - 1) / rows;
+
+  
+        let mut widths = vec![0; cols];
+        for c in 0..cols {
+            for r in 0..rows {
+                let i = r + c * rows;
+                if i < n {
+                    widths[c] = widths[c].max(entries[i].len());
                 }
-                //align left and add spaces until reaches n_width = word + spaces
-                print!("{:<n_width$}", name.red(), n_width = col_w);
             }
         }
 
+        // total width
+        let total: usize = widths.iter().map(|w| w + 2).sum();
+        if total <= term_width {
+            number_row = rows;
+            number_col = cols;
+            col_widths = widths;
+            break;
+        }
+    }
+
+    // Print
+    for r in 0..number_row {
+        for c in 0..number_col {
+            let i = r + c * number_row;
+            if i < n {
+                let mut name = entries[i].clone();
+                if add_quotes(&name) {
+                    name = format!("'{}'", name);
+                }
+                let pad = col_widths[c] + 4;
+                print!("{:<width$}", name.red(), width = pad);
+            }
+        }
         println!();
     }
-}
+} 
+
+// fn print_entries(entries: Vec<String>) {
+//     let term_width: usize = if let Some((Width(w), _)) = terminal_size() {
+//         w as usize
+//     } else {
+//         80
+//     };
+
+//     let long_file = if let Some(m) = entries.iter().map(|f| f.len()).max() {
+//         m
+//     } else {
+//         0
+//     };
+//     let col_w = long_file + 2;
+//     let number_col = cmp::max(1, (term_width / col_w) + 1);
+//     let number_row = (entries.len() + number_col - 1) / number_col;
+
+//     for r in 0..number_row {
+//         for c in 0..number_col {
+//             let i = c * number_row + r;
+//             if i < entries.len() {
+//                 let mut name = entries[i].clone();
+//                 if add_quotes(&name)  {
+//                     name = format!("'{}'", name);
+//                 }
+//                 //align left and add spaces until reaches n_width = word + spaces
+//                 print!("{:<n_width$}", name.red(), n_width = col_w);
+//             }
+//         }
+
+//         println!();
+//     }
+// }
 
 fn print_ls_info(path: &PathBuf, metadata: &fs::Metadata, classify: bool, display_name: &str) {
     let link_meta_opt = fs::symlink_metadata(path).ok();
@@ -375,7 +432,6 @@ fn print_ls_info(path: &PathBuf, metadata: &fs::Metadata, classify: bool, displa
     } else {
         format!("{:>8}", size)
     };
-//                print!("{:<n_width$}", name.red(), n_width = col_w);
 
 
     println!(
@@ -385,6 +441,9 @@ fn print_ls_info(path: &PathBuf, metadata: &fs::Metadata, classify: bool, displa
 }
 
 fn add_quotes(name: &str) -> bool {
+    if name == "." || name == ".." || name == "./" || name == "../"{
+        return false;
+    }
     if name.chars().any(|c| c.is_whitespace()) {
         return true;
     }
