@@ -1,0 +1,250 @@
+/dev:
+total 4
+drwxr-xr-x  20 root   root        4960 Aug 31 21:50 ./
+drwxr-xr-x  20 root   root        4096 Mar  3 01:04 ../
+crw-r--r--   1 root   root     10, 235 Aug 31 21:50 autofs
+drwxr-xr-x   2 root   root        1000 Aug 31 21:50 block/
+drwxr-xr-x   2 root   root          60 Aug 31 21:49 bsg/
+crw-------   1 root   root     10, 234 Aug 31 21:49 btrfs-control
+drwxr-xr-x   3 root   root          60 Aug 31 21:49 bus/
+drwxr-xr-x   2 root   root        4080 Aug 31 21:50 char/
+crw-------   1 root   root      5,   1 Aug 31 21:50 console
+lrwxrwxrwx   1 root   root          11 Aug 31 21:49 core -> /proc/kcore
+drwxr-xr-x   6 root   root         120 Aug 31 21:49 cpu/
+crw-------   1 root   root     10, 123 Aug 31 21:50 cpu_dma_latency
+crw-------   1 root   root     10, 203 Aug 31 21:49 cuse
+drwxr-xr-x   8 root   root         160 Aug 31 21:50 disk/
+drwxr-xr-x   2 root   root          60 Aug 31 21:49 dma_heap/
+drwxr-xr-x   3 root   root         100 Aug 31 21:50 dri/
+crw-------   1 root   root     10, 125 Aug 31 21:50 ecryptfs
+crw-rw----   1 root   video    29,   0 Aug 31 21:50 fb0
+lrwxrwxrwx   1 root   root          13 Aug 31 21:49 fd -> /proc/self/fd/
+crw-rw-rw-   1 root   root      1,   7 Aug 31 21:50 full
+crw-rw-rw-   1 root   root     10, 229 Aug 31 21:50 fuse
+crw-------   1 root   root     10, 228 Aug 31 21:50 hpet
+drwxr-xr-x   2 root   root           0 Aug 31 21:49 hugepages/
+crw-------   1 root   root     10, 183 Aug 31 21:50 hwrng
+crw-------   1 root   root     89,   0 Aug 31 21:50 i2c-0
+crw-------   1 root   root     89,   1 Aug 31 21:50 i2c-1
+crw-------   1 root   root     89,   2 Aug 31 21:50 i2c-2
+crw-------   1 root   root     89,   3 Aug 31 21:50 i2c-3
+crw-------   1 root   root     89,   4 Aug 31 21:50 i2c-4
+crw-------   1 root   root     89,   5 Aug 31 21:50 i2c-5
+crw-------   1 root   root     89,   6 Aug 31 21:50 i2c-6
+crw-------   1 root   root     89,   7 Aug 31 21:50 i2c-7
+crw-------   1 root   root     89,   8 Aug 31 21:50 i2c-8
+lrwxrwxrwx   1 root   root          12 Aug 31 21:49 initctl -> /run/initctl|
+drwxr-xr-x   3 root   root         320 Aug 31 21:50 input/
+crw-rw----   1 root   render  236,   0 Aug 31 21:50 kfd
+crw-r--r--   1 root   root      1,  11 Aug 31 21:50 kmsg
+crw-rw----+  1 root   kvm      10, 232 Aug 31 21:50 kvm
+lrwxrwxrwx   1 root   root          28 Aug 31 21:49 log -> /run/systemd/journal/dev-log=
+brw-rw----   1 root   disk      7,   0 Aug 31 21:50 loop0
+brw-rw----   1 root   disk      7,   1 Aug 31 21:50 loop1
+brw-rw----   1 root   disk      7,  10 Aug 31 21:50 loop10
+brw-rw----   1 root   disk      7,  11 Aug 31 21:50 loop11
+brw-rw----   1 root   disk      7,  12 Aug 31 21:50 loop12
+brw-rw----   1 root   disk      7,  13 Aug 31 21:50 loop13
+brw-rw----   1 root   disk      7,  14 Aug 31 21:50 loop14
+brw-rw----   1 root   disk      7,  15 Aug 31 21:50 loop15
+brw-rw----   1 root   disk      7,  16 Aug 31 21:50 loop16
+brw-rw----   1 root   disk      7,  17 Aug 31 21:50 loop17
+brw-rw----   1 root   disk      7,  18 Aug 31 21:50 loop18
+brw-rw----   1 root   disk      7,  19 Aug 31 21:50 loop19
+brw-rw----   1 root   disk      7,   2 Aug 31 21:50 loop2
+brw-rw----   1 root   disk      7,  20 Aug 31 21:50 loop20
+brw-rw----   1 root   disk      7,  21 Aug 31 21:50 loop21
+brw-rw----   1 root   disk      7,  22 Aug 31 21:50 loop22
+brw-rw----   1 root   disk      7,  23 Aug 31 21:50 loop23
+brw-rw----   1 root   disk      7,  24 Aug 31 21:50 loop24
+brw-rw----   1 root   disk      7,  25 Aug 31 21:50 loop25
+brw-rw----   1 root   disk      7,  26 Aug 31 21:50 loop26
+brw-rw----   1 root   disk      7,  27 Aug 31 21:50 loop27
+brw-rw----   1 root   disk      7,  28 Aug 31 21:50 loop28
+brw-rw----   1 root   disk      7,  29 Aug 31 21:50 loop29
+brw-rw----   1 root   disk      7,   3 Aug 31 21:50 loop3
+brw-rw----   1 root   disk      7,  30 Aug 31 21:50 loop30
+brw-rw----   1 root   disk      7,  31 Aug 31 21:50 loop31
+brw-rw----   1 root   disk      7,  32 Aug 31 21:50 loop32
+brw-rw----   1 root   disk      7,  33 Aug 31 21:50 loop33
+brw-rw----   1 root   disk      7,  34 Aug 31 21:50 loop34
+brw-rw----   1 root   disk      7,  35 Aug 31 21:50 loop35
+brw-rw----   1 root   disk      7,  36 Aug 31 21:50 loop36
+brw-rw----   1 root   disk      7,  37 Aug 31 21:50 loop37
+brw-rw----   1 root   disk      7,  38 Aug 31 21:50 loop38
+brw-rw----   1 root   disk      7,  39 Aug 31 21:50 loop39
+brw-rw----   1 root   disk      7,   4 Aug 31 21:50 loop4
+brw-rw----   1 root   disk      7,  40 Aug 31 21:50 loop40
+brw-rw----   1 root   disk      7,  41 Aug 31 21:50 loop41
+brw-rw----   1 root   disk      7,   5 Aug 31 21:50 loop5
+brw-rw----   1 root   disk      7,   6 Aug 31 21:50 loop6
+brw-rw----   1 root   disk      7,   7 Aug 31 21:50 loop7
+brw-rw----   1 root   disk      7,   8 Aug 31 21:50 loop8
+brw-rw----   1 root   disk      7,   9 Aug 31 21:50 loop9
+crw-rw----   1 root   disk     10, 237 Aug 31 21:50 loop-control
+drwxr-xr-x   2 root   root          60 Aug 31 21:49 mapper/
+crw-------   1 root   root     10, 227 Aug 31 21:50 mcelog
+crw-rw----+  1 root   video   237,   0 Aug 31 21:50 media0
+crw-------   1 root   root    241,   0 Aug 31 21:50 mei0
+crw-r-----   1 root   kmem      1,   1 Aug 31 21:50 mem
+drwxrwxrwt   2 root   root          40 Aug 31 21:49 mqueue/
+drwxr-xr-x   2 root   root          60 Aug 31 21:49 net/
+crw-rw-rw-   1 root   root      1,   3 Aug 31 21:50 null
+crw-------   1 root   root     10, 144 Aug 31 21:49 nvram
+crw-r-----   1 root   kmem      1,   4 Aug 31 21:50 port
+crw-------   1 root   root    108,   0 Aug 31 21:50 ppp
+crw-------   1 root   root     10,   1 Aug 31 21:50 psaux
+crw-rw-rw-   1 root   tty       5,   2 Aug 31 22:58 ptmx
+drwxr-xr-x   2 root   root           0 Aug 31 21:49 pts/
+crw-rw-rw-   1 root   root      1,   8 Aug 31 21:50 random
+crw-rw-r--+  1 root   root     10, 242 Aug 31 21:50 rfkill
+lrwxrwxrwx   1 root   root           4 Aug 31 21:49 rtc -> rtc0
+crw-------   1 root   root    248,   0 Aug 31 21:50 rtc0
+brw-rw----   1 root   disk      8,   0 Aug 31 21:50 sda
+brw-rw----   1 root   disk      8,   1 Aug 31 21:50 sda1
+brw-rw----   1 root   disk      8,   2 Aug 31 21:50 sda2
+brw-rw----   1 root   disk      8,   3 Aug 31 21:50 sda3
+brw-rw----   1 root   disk      8,   4 Aug 31 21:50 sda4
+brw-rw----   1 root   disk      8,   5 Aug 31 21:50 sda5
+crw-rw----   1 root   disk     21,   0 Aug 31 21:50 sg0
+drwxrwxrwt   2 root   root          40 Aug 31 22:58 shm/
+crw-------   1 root   root     10, 231 Aug 31 21:50 snapshot
+drwxr-xr-x   3 root   root         240 Aug 31 21:50 snd/
+lrwxrwxrwx   1 root   root          15 Aug 31 21:49 stderr -> /proc/self/fd/2
+lrwxrwxrwx   1 root   root          15 Aug 31 21:49 stdin -> /proc/self/fd/0
+lrwxrwxrwx   1 root   root          15 Aug 31 21:49 stdout -> /proc/self/fd/1
+crw-rw-rw-   1 root   tty       5,   0 Aug 31 21:50 tty
+crw--w----   1 root   tty       4,   0 Aug 31 21:51 tty0
+crw--w----   1 root   tty       4,   1 Aug 31 21:51 tty1
+crw--w----   1 root   tty       4,  10 Aug 31 21:50 tty10
+crw--w----   1 root   tty       4,  11 Aug 31 21:50 tty11
+crw--w----   1 root   tty       4,  12 Aug 31 21:50 tty12
+crw--w----   1 root   tty       4,  13 Aug 31 21:50 tty13
+crw--w----   1 root   tty       4,  14 Aug 31 21:50 tty14
+crw--w----   1 root   tty       4,  15 Aug 31 21:50 tty15
+crw--w----   1 root   tty       4,  16 Aug 31 21:50 tty16
+crw--w----   1 root   tty       4,  17 Aug 31 21:50 tty17
+crw--w----   1 root   tty       4,  18 Aug 31 21:50 tty18
+crw--w----   1 root   tty       4,  19 Aug 31 21:50 tty19
+crw--w----   1 mohdev tty       4,   2 Aug 31 21:52 tty2
+crw--w----   1 root   tty       4,  20 Aug 31 21:50 tty20
+crw--w----   1 root   tty       4,  21 Aug 31 21:50 tty21
+crw--w----   1 root   tty       4,  22 Aug 31 21:50 tty22
+crw--w----   1 root   tty       4,  23 Aug 31 21:50 tty23
+crw--w----   1 root   tty       4,  24 Aug 31 21:50 tty24
+crw--w----   1 root   tty       4,  25 Aug 31 21:50 tty25
+crw--w----   1 root   tty       4,  26 Aug 31 21:50 tty26
+crw--w----   1 root   tty       4,  27 Aug 31 21:50 tty27
+crw--w----   1 root   tty       4,  28 Aug 31 21:50 tty28
+crw--w----   1 root   tty       4,  29 Aug 31 21:50 tty29
+crw--w----   1 root   tty       4,   3 Aug 31 21:50 tty3
+crw--w----   1 root   tty       4,  30 Aug 31 21:50 tty30
+crw--w----   1 root   tty       4,  31 Aug 31 21:50 tty31
+crw--w----   1 root   tty       4,  32 Aug 31 21:50 tty32
+crw--w----   1 root   tty       4,  33 Aug 31 21:50 tty33
+crw--w----   1 root   tty       4,  34 Aug 31 21:50 tty34
+crw--w----   1 root   tty       4,  35 Aug 31 21:50 tty35
+crw--w----   1 root   tty       4,  36 Aug 31 21:50 tty36
+crw--w----   1 root   tty       4,  37 Aug 31 21:50 tty37
+crw--w----   1 root   tty       4,  38 Aug 31 21:50 tty38
+crw--w----   1 root   tty       4,  39 Aug 31 21:50 tty39
+crw--w----   1 root   tty       4,   4 Aug 31 21:50 tty4
+crw--w----   1 root   tty       4,  40 Aug 31 21:50 tty40
+crw--w----   1 root   tty       4,  41 Aug 31 21:50 tty41
+crw--w----   1 root   tty       4,  42 Aug 31 21:50 tty42
+crw--w----   1 root   tty       4,  43 Aug 31 21:50 tty43
+crw--w----   1 root   tty       4,  44 Aug 31 21:50 tty44
+crw--w----   1 root   tty       4,  45 Aug 31 21:50 tty45
+crw--w----   1 root   tty       4,  46 Aug 31 21:50 tty46
+crw--w----   1 root   tty       4,  47 Aug 31 21:50 tty47
+crw--w----   1 root   tty       4,  48 Aug 31 21:50 tty48
+crw--w----   1 root   tty       4,  49 Aug 31 21:50 tty49
+crw--w----   1 root   tty       4,   5 Aug 31 21:50 tty5
+crw--w----   1 root   tty       4,  50 Aug 31 21:50 tty50
+crw--w----   1 root   tty       4,  51 Aug 31 21:50 tty51
+crw--w----   1 root   tty       4,  52 Aug 31 21:50 tty52
+crw--w----   1 root   tty       4,  53 Aug 31 21:50 tty53
+crw--w----   1 root   tty       4,  54 Aug 31 21:50 tty54
+crw--w----   1 root   tty       4,  55 Aug 31 21:50 tty55
+crw--w----   1 root   tty       4,  56 Aug 31 21:50 tty56
+crw--w----   1 root   tty       4,  57 Aug 31 21:50 tty57
+crw--w----   1 root   tty       4,  58 Aug 31 21:50 tty58
+crw--w----   1 root   tty       4,  59 Aug 31 21:50 tty59
+crw--w----   1 root   tty       4,   6 Aug 31 21:50 tty6
+crw--w----   1 root   tty       4,  60 Aug 31 21:50 tty60
+crw--w----   1 root   tty       4,  61 Aug 31 21:50 tty61
+crw--w----   1 root   tty       4,  62 Aug 31 21:50 tty62
+crw--w----   1 root   tty       4,  63 Aug 31 21:50 tty63
+crw--w----   1 root   tty       4,   7 Aug 31 21:50 tty7
+crw--w----   1 root   tty       4,   8 Aug 31 21:50 tty8
+crw--w----   1 root   tty       4,   9 Aug 31 21:50 tty9
+crw-------   1 root   root      5,   3 Aug 31 21:50 ttyprintk
+crw-rw----   1 root   dialout   4,  64 Aug 31 21:50 ttyS0
+crw-rw----   1 root   dialout   4,  65 Aug 31 21:50 ttyS1
+crw-rw----   1 root   dialout   4,  74 Aug 31 21:50 ttyS10
+crw-rw----   1 root   dialout   4,  75 Aug 31 21:50 ttyS11
+crw-rw----   1 root   dialout   4,  76 Aug 31 21:50 ttyS12
+crw-rw----   1 root   dialout   4,  77 Aug 31 21:50 ttyS13
+crw-rw----   1 root   dialout   4,  78 Aug 31 21:50 ttyS14
+crw-rw----   1 root   dialout   4,  79 Aug 31 21:50 ttyS15
+crw-rw----   1 root   dialout   4,  80 Aug 31 21:50 ttyS16
+crw-rw----   1 root   dialout   4,  81 Aug 31 21:50 ttyS17
+crw-rw----   1 root   dialout   4,  82 Aug 31 21:50 ttyS18
+crw-rw----   1 root   dialout   4,  83 Aug 31 21:50 ttyS19
+crw-rw----   1 root   dialout   4,  66 Aug 31 21:50 ttyS2
+crw-rw----   1 root   dialout   4,  84 Aug 31 21:50 ttyS20
+crw-rw----   1 root   dialout   4,  85 Aug 31 21:50 ttyS21
+crw-rw----   1 root   dialout   4,  86 Aug 31 21:50 ttyS22
+crw-rw----   1 root   dialout   4,  87 Aug 31 21:50 ttyS23
+crw-rw----   1 root   dialout   4,  88 Aug 31 21:50 ttyS24
+crw-rw----   1 root   dialout   4,  89 Aug 31 21:50 ttyS25
+crw-rw----   1 root   dialout   4,  90 Aug 31 21:50 ttyS26
+crw-rw----   1 root   dialout   4,  91 Aug 31 21:50 ttyS27
+crw-rw----   1 root   dialout   4,  92 Aug 31 21:50 ttyS28
+crw-rw----   1 root   dialout   4,  93 Aug 31 21:50 ttyS29
+crw-rw----   1 root   dialout   4,  67 Aug 31 21:50 ttyS3
+crw-rw----   1 root   dialout   4,  94 Aug 31 21:50 ttyS30
+crw-rw----   1 root   dialout   4,  95 Aug 31 21:50 ttyS31
+crw-rw----   1 root   dialout   4,  68 Aug 31 21:50 ttyS4
+crw-rw----   1 root   dialout   4,  69 Aug 31 21:50 ttyS5
+crw-rw----   1 root   dialout   4,  70 Aug 31 21:50 ttyS6
+crw-rw----   1 root   dialout   4,  71 Aug 31 21:50 ttyS7
+crw-rw----   1 root   dialout   4,  72 Aug 31 21:50 ttyS8
+crw-rw----   1 root   dialout   4,  73 Aug 31 21:50 ttyS9
+crw-rw----   1 root   kvm      10, 124 Aug 31 21:50 udmabuf
+crw-------   1 root   root     10, 239 Aug 31 21:49 uhid
+crw-------   1 root   root     10, 223 Aug 31 21:50 uinput
+crw-rw-rw-   1 root   root      1,   9 Aug 31 21:50 urandom
+crw-------   1 root   root     10, 126 Aug 31 21:50 userfaultfd
+crw-------   1 root   root     10, 240 Aug 31 21:49 userio
+drwxr-xr-x   4 root   root          80 Aug 31 21:50 v4l/
+crw-rw----   1 root   tty       7,   0 Aug 31 21:50 vcs
+crw-rw----   1 root   tty       7,   1 Aug 31 21:50 vcs1
+crw-rw----   1 root   tty       7,   2 Aug 31 21:50 vcs2
+crw-rw----   1 root   tty       7,   3 Aug 31 21:50 vcs3
+crw-rw----   1 root   tty       7,   4 Aug 31 21:50 vcs4
+crw-rw----   1 root   tty       7,   5 Aug 31 21:50 vcs5
+crw-rw----   1 root   tty       7,   6 Aug 31 21:50 vcs6
+crw-rw----   1 root   tty       7, 128 Aug 31 21:50 vcsa
+crw-rw----   1 root   tty       7, 129 Aug 31 21:50 vcsa1
+crw-rw----   1 root   tty       7, 130 Aug 31 21:50 vcsa2
+crw-rw----   1 root   tty       7, 131 Aug 31 21:50 vcsa3
+crw-rw----   1 root   tty       7, 132 Aug 31 21:50 vcsa4
+crw-rw----   1 root   tty       7, 133 Aug 31 21:50 vcsa5
+crw-rw----   1 root   tty       7, 134 Aug 31 21:50 vcsa6
+crw-rw----   1 root   tty       7,  64 Aug 31 21:50 vcsu
+crw-rw----   1 root   tty       7,  65 Aug 31 21:50 vcsu1
+crw-rw----   1 root   tty       7,  66 Aug 31 21:50 vcsu2
+crw-rw----   1 root   tty       7,  67 Aug 31 21:50 vcsu3
+crw-rw----   1 root   tty       7,  68 Aug 31 21:50 vcsu4
+crw-rw----   1 root   tty       7,  69 Aug 31 21:50 vcsu5
+crw-rw----   1 root   tty       7,  70 Aug 31 21:50 vcsu6
+drwxr-xr-x   2 root   root          60 Aug 31 21:49 vfio/
+crw-------   1 root   root     10, 127 Aug 31 21:50 vga_arbiter
+crw-------   1 root   root     10, 137 Aug 31 21:49 vhci
+crw-rw----   1 root   kvm      10, 238 Aug 31 21:50 vhost-net
+crw-rw----   1 root   kvm      10, 241 Aug 31 21:50 vhost-vsock
+crw-rw----+  1 root   video    81,   0 Aug 31 21:50 video0
+crw-rw----+  1 root   video    81,   1 Aug 31 21:50 video1
+crw-rw-rw-   1 root   root      1,   5 Aug 31 21:50 zero
+crw-------   1 root   root     10, 249 Aug 31 21:49 zfs

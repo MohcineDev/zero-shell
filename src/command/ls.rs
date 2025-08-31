@@ -15,7 +15,6 @@ use xattr::list;
 pub fn ls(args: &Vec<String>) {
     let mut show_all = false; // -- -a
     let mut long_fmt = false; // -l
-
     let mut classify = false; // -F
     let mut paths: Vec<PathBuf> = Vec::new();
 
@@ -39,18 +38,15 @@ pub fn ls(args: &Vec<String>) {
     }
     // no path use .
     if paths.is_empty() {
-        // paths.push("."); // current dir
         paths.push(PathBuf::from("."));
     }
     for path in paths.clone() {
         let mut list: Vec<String> = Vec::new();
-        let mut long_items: Vec<(String, fs::Metadata)> = Vec::new();
-        let mut long_items_total: Vec<(String, fs::Metadata)> = Vec::new();
+        let mut long_items = Vec::new();
+        let mut long_items_total = Vec::new();
 
-        //TODO: think about this
         if paths.len() > 1 {
             println!("{}:", path.display().to_string());
-            // println!("{}:", path.display().to_string().trim_end_matches('"'));
         }
         let metadata;
         if long_fmt {
@@ -67,7 +63,7 @@ pub fn ls(args: &Vec<String>) {
                 Ok(m) => m,
                 Err(err) => {
                     eprintln!("ls: {}: {}", path.display().to_string(), err);
-                    continue; 
+                    continue;
                 }
             };
         }
@@ -98,7 +94,7 @@ pub fn ls(args: &Vec<String>) {
                 return;
             }
         };
-
+        //push . & .. for total count
         if let Ok(meta) = std::fs::symlink_metadata(path.join(".")) {
             long_items_total.push(("./".to_string(), meta));
         }
@@ -126,12 +122,10 @@ pub fn ls(args: &Vec<String>) {
                 long_items.push(("..".to_string(), meta));
             }
         }
-        /*
-        ".", ".." “virtual” entries the kernel provides for navigation.
-         */
+
         for entry in entries {
             if let Ok(entry) = entry {
-                let file_name = entry.file_name().display().to_string(); 
+                let file_name = entry.file_name().display().to_string();
                 if file_name == "." || file_name == ".." {
                     continue;
                 }
@@ -147,7 +141,7 @@ pub fn ls(args: &Vec<String>) {
                 if long_fmt {
                     if show_all || !file_name.starts_with('.') {
                         long_items.push((file_name, metadata));
-                    } 
+                    }
                 } else {
                     if show_all || !file_name.starts_with('.') {
                         let mut name = file_name.to_string();
@@ -178,7 +172,7 @@ pub fn ls(args: &Vec<String>) {
                             }
                         }
                         list.push(name);
-                    } 
+                    }
                 }
             }
         }
@@ -209,8 +203,6 @@ pub fn ls(args: &Vec<String>) {
 
 // check if the The file has extended ACLs (Access Control Lists).
 // give another user which is not the wner of a file the permission to edit that file
-// setfacl -m u:alice:rw demo.txt
-// Give user alice read and write on demo.txt.”
 
 fn print_entries(entries: Vec<String>) {
     let term_width: usize = if let Some((Width(w), _)) = terminal_size() {
@@ -368,13 +360,13 @@ fn print_ls_info(path: &PathBuf, metadata: &fs::Metadata, classify: bool, displa
     } else {
         format!("{:>8}", size)
     };
+//-rwxr-xr-x    1 root     root      1062488 Jun 13  2024 zstd*
 
     println!(
-        "{:<12} {:>2} {:<8} {:<10} {} {} {}",
+        "{:<11} {:>3} {:<3} {:<8} {} {} {}",
         res, nlink, user_name, group_name, size_or_dev, time_str, name
     );
 }
-
 
 // HELPERZZ
 
@@ -395,13 +387,44 @@ fn print_total(entries: &[(String, Metadata)]) {
             total_blocks += metadata.blocks();
         }
     }
-    println!("total : {}", total_blocks / 2);
+    println!("total {}", total_blocks / 2);
 }
 
 //sortting
-fn sort_key(name: &str) -> String {
+// fn sort_key(name: &str) -> String {
+//     name.trim_start_matches(|c: char| !c.is_alphanumeric())
+//         .to_lowercase()
+// }
+
+// pub fn sort_ls_items(long_items: &mut Vec<(String, Metadata)>) {
+//     long_items.sort_by(|a, b| {
+//         let a_name = &a.0;
+//         let b_name = &b.0;
+
+//         // "." and ".." always first
+//         if a_name == "." {
+//             return Ordering::Less;
+//         }
+//         if b_name == "." {
+//             return Ordering::Greater;
+//         }
+//         if a_name == ".." {
+//             return Ordering::Less;
+//         }
+//         if b_name == ".." {
+//             return Ordering::Greater;
+//         }
+
+//         let ka = sort_key(a_name);
+//         let kb = sort_key(b_name);
+
+//         ka.cmp(&kb)
+//     });
+// }
+
+
+fn sort_key(name: &str) -> &str {
     name.trim_start_matches(|c: char| !c.is_alphanumeric())
-        .to_lowercase()
 }
 
 pub fn sort_ls_items(long_items: &mut Vec<(String, Metadata)>) {
@@ -409,27 +432,22 @@ pub fn sort_ls_items(long_items: &mut Vec<(String, Metadata)>) {
         let a_name = &a.0;
         let b_name = &b.0;
 
-        // "." and ".." always first
-        if a_name == "." {
-            return Ordering::Less;
+        match (a_name.as_str(), b_name.as_str()) {
+            (".", "..") => Ordering::Less,
+            ("..", ".") => Ordering::Greater,
+            (".", _) => Ordering::Less,
+            (_, ".") => Ordering::Greater,
+            ("..", _) => Ordering::Less,
+            (_, "..") => Ordering::Greater,
+            _ => {
+                let a_key = sort_key(a_name);
+                let b_key = sort_key(b_name);
+                
+                a_key.to_lowercase().cmp(&b_key.to_lowercase())
+            }
         }
-        if b_name == "." {
-            return Ordering::Greater;
-        }
-        if a_name == ".." {
-            return Ordering::Less;
-        }
-        if b_name == ".." {
-            return Ordering::Greater;
-        }
-
-        let ka = sort_key(a_name);
-        let kb = sort_key(b_name);
-
-        ka.cmp(&kb)
     });
 }
-
 // add single quotes to char named files
 fn add_quotes(name: &str) -> bool {
     if name == "." || name == ".." || name == "./" || name == "../" {

@@ -92,7 +92,7 @@ The directory file is just a mapping from names to inode numbers
     
 
 ls /usr/bin -Fla
-ls  /dev -la
+ls  /dev -laF
 ls /usr/bin -l
 
  ls ~  
