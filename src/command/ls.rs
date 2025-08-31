@@ -4,6 +4,7 @@ use colored::Colorize;
 use nix::sys::stat::{major, minor};
 use std::cmp::Ordering;
 use std::fs;
+use std::fs::Metadata;
 use std::os::unix::fs::{FileTypeExt, MetadataExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
@@ -15,7 +16,6 @@ pub fn ls(args: &Vec<String>) {
     let mut show_all = false; // -- -a
     let mut long_fmt = false; // -l
 
-    //add *  for exec and  / for dir
     let mut classify = false; // -F
     let mut paths: Vec<PathBuf> = Vec::new();
 
@@ -34,7 +34,6 @@ pub fn ls(args: &Vec<String>) {
                 }
             }
         } else {
-            //let mut p = PathBuf::new();
             paths.push(PathBuf::from(arg));
         }
     }
@@ -44,19 +43,44 @@ pub fn ls(args: &Vec<String>) {
         paths.push(PathBuf::from("."));
     }
     for path in paths.clone() {
-        //Given a path, queries the file system to get information about a file, directory, etc
-        if paths.len() > 1 {
-            println!("{}:", path.display().to_string().trim_end_matches('"'));
-        }
-        let metadata = match fs::metadata(&path) {
-            Ok(m) => m,
-            Err(err) => {
-                eprintln!("ls: {}: {}", path.display().to_string(), err);
-                continue;
-                // return;
-            }
-        };
+        let mut list: Vec<String> = Vec::new();
+        let mut long_items: Vec<(String, fs::Metadata)> = Vec::new();
+        let mut long_items_total: Vec<(String, fs::Metadata)> = Vec::new();
 
+        //TODO: think about this
+        if paths.len() > 1 {
+            println!("{}:", path.display().to_string());
+            // println!("{}:", path.display().to_string().trim_end_matches('"'));
+        }
+         let mut metadata;
+        if long_fmt {
+            metadata = match fs::symlink_metadata(&path) {
+                Ok(m) => m,
+                Err(err) => {
+                    eprintln!("ls: {}: {}", path.display().to_string(), err);
+                    continue;
+                    // return;
+                }
+            };
+        } else {
+             metadata = match fs::metadata(&path) {
+                Ok(m) => m,
+                Err(err) => {
+                    eprintln!("ls: {}: {}", path.display().to_string(), err);
+                    continue;
+                    // return;
+                }
+            };
+        }
+        //   a symlink
+        if metadata.file_type().is_symlink() {
+            if long_fmt {
+                print_ls_info(&path, &metadata, classify, &path.display().to_string());
+            } else {
+                println!("{}", path.display());
+            }
+            continue; // don't follow the symlink
+        }
         // // file
         if metadata.is_file() {
             if long_fmt {
@@ -66,10 +90,6 @@ pub fn ls(args: &Vec<String>) {
             }
             continue;
         }
-        // dir
-        let mut list = Vec::new();
-        let mut long_items: Vec<(String, fs::Metadata)> = Vec::new();
-        let mut long_items_total: Vec<(String, fs::Metadata)> = Vec::new();
 
         // Returns an iterator over the entries within a directory.
         let entries = match fs::read_dir(path.display().to_string()) {
@@ -138,30 +158,28 @@ pub fn ls(args: &Vec<String>) {
                         if classify {
                             if metadata.is_dir() {
                                 name.push('/');
-                                //mode = permission
-                                //0o755 → rwxr-xr-x
-                                //0o644 → rw-r--r--
+                            //mode = permission
+                            //0o755 → rwxr-xr-x
+                            //0o644 → rw-r--r--
 
-                                /*
-                                0o001 → "others can execute"
-                                0o010 → "group can execute"
-                                0o100 → "owner can execute"
-                                                             */
-                                //0o111 → octal mask ---x--x--x → execute bits for user, group, others.
-                                //bitwise & : compares each pair of corresponding bits from the two numbers.
+                            /*
+                            0o001 → "others can execute"
+                            0o010 → "group can execute"
+                            0o100 → "owner can execute"
+                                                         */
+                            //0o111 → octal mask ---x--x--x → execute bits for user, group, others.
+                            //bitwise & : compares each pair of corresponding bits from the two numbers.
                             } else if metadata.file_type().is_symlink() {
                                 name.push('@');
                             } else if metadata.permissions().mode() & 0o111 != 0 {
                                 //checks “does this file have any execute permissions (owner, group, or others)”
                                 // /means there is an exec permission =+> it's an executalble file 755
                                 name.push('*');
-                            }
-                            else if metadata.file_type().is_fifo() {
+                            } else if metadata.file_type().is_fifo() {
                                 name.push('|');
                             } else if metadata.file_type().is_socket() {
                                 name.push('=');
                             }
-
                         }
                         list.push(name);
                     }
@@ -176,7 +194,6 @@ pub fn ls(args: &Vec<String>) {
             } else {
                 print_total(&long_items);
             }
-            // print_total(&long_items_total, show_all);
 
             sort_ls_items(&mut long_items);
             for (n, m) in long_items {
@@ -195,82 +212,10 @@ pub fn ls(args: &Vec<String>) {
     }
 }
 
-// fn print_total(entries: &[(String, Metadata)], show_all: bool) {
-//     let total_blocks: u64 = entries
-//         .iter()
-//         .filter(|(name, _)| show_all || (!name.starts_with(".") && name != ".."))
-//         // Include . and .. only if show_all // Exclude . and ..
-//         .map(|(_, m)| m.blocks())
-//         .sum();
-//     println!("total {}", total_blocks/2);
-// }
-
-use std::fs::Metadata;
-
-fn print_total(entries: &[(String, Metadata)]) {
-    let mut total_blocks: u64 = 0;
-
-    for (_, metadata) in entries.iter() {
-        // Skip the '..' entry if not in 'ls -al' mode
-        // if !show_all && (name == ".." ||name == "../"  ){
-        //     continue;
-        // }
-
-        let file_type = metadata.file_type();
-        
-        // Sum block counts for all files, but treat special files'
-        // block counts as zero, which is the standard 'ls' behavior.
-        if file_type.is_dir() || file_type.is_file() {
-            total_blocks += metadata.blocks();
-        }
-    }
-    
-    println!("total {}", total_blocks / 2);
-}
-
-/// Returns the "sort key" ignoring leading punctuation
-fn sort_key(name: &str) -> String {
-    name.trim_start_matches(|c: char| !c.is_alphanumeric())
-        .to_lowercase() // case-insensitive
-}
-
-/// Sorts long_items like GNU ls -al
-pub fn sort_ls_items(long_items: &mut Vec<(String, Metadata)>) {
-    long_items.sort_by(|a, b| {
-        let a_name = &a.0;
-        let b_name = &b.0;
-
-        // "." and ".." always first
-        if a_name == "." {
-            return Ordering::Less;
-        }
-        if b_name == "." {
-            return Ordering::Greater;
-        }
-        if a_name == ".." {
-            return Ordering::Less;
-        }
-        if b_name == ".." {
-            return Ordering::Greater;
-        }
-
-        let ka = sort_key(a_name);
-        let kb = sort_key(b_name);
-
-        ka.cmp(&kb)
-    });
-}
-
 // check if the The file has extended ACLs (Access Control Lists).
 // give another user which is not the wner of a file the permission to edit that file
 // setfacl -m u:alice:rw demo.txt
 // Give user alice read and write on demo.txt.”
-
-fn has_acl(path: &Path) -> bool {
-    list(path)
-        .map(|mut attrs| attrs.any(|a| a == "system.posix_acl_access"))
-        .unwrap_or(false)
-}
 
 fn print_entries(entries: Vec<String>) {
     let term_width: usize = if let Some((Width(w), _)) = terminal_size() {
@@ -335,56 +280,17 @@ fn print_ls_info(path: &PathBuf, metadata: &fs::Metadata, classify: bool, displa
     let meta_ref = link_meta_opt.as_ref().unwrap_or(metadata);
 
     let ft = meta_ref.file_type();
-    let file_type = if ft.is_symlink() {
-        'l'
-    } else if ft.is_dir() {
-        'd'
-    } else if ft.is_char_device() {
-        //-Real hardware devices : /dev/ttyS0 → serial port hardware // Keyboard, mouse, serial port
-        //Virtual / pseudo devices  : dev/random → kernel’s random number generator
-        'c'
-    } else if ft.is_block_device() {
-        //Used for devices that work in blocks (sectors), like disks
-        //Supports buffered access (reading/writing chunks).
-        // - USB storage → /dev/sdb, /dev/sdb1
-        'b'
-    } else if ft.is_fifo() {
-        //It’s a special file that lets processes communicate with each other:
-        // One process writes data to the FIFO.
-        // Another process reads the data in the same order it was written (queue-like behavior).
-        'p'
-    } else if ft.is_socket() {
-        //inter-process communication (IPC) Like TCP/IP sockets, but only work locally on the machine
-        's'
-    } else {
-        '-'
-    };
+
+    let modee = meta_ref.permissions();
+    let s = format!("{:?}", modee);
+    let mut res = s.split(' ').collect::<Vec<&str>>()[4]
+        .trim_matches(|e| e == '(' || e == ')')
+        .to_string();
 
     let mode = meta_ref.permissions().mode();
-    let mut perms = format!(
-        // -
-        "{}{}{}{}{}{}{}{}{}",
-        if mode & 0o400 != 0 { "r" } else { "-" },
-        if mode & 0o200 != 0 { "w" } else { "-" },
-        if mode & 0o100 != 0 { "x" } else { "-" },
-        if mode & 0o040 != 0 { "r" } else { "-" }, // 000 100 000
-        if mode & 0o020 != 0 { "w" } else { "-" }, //000 001 000
-        if mode & 0o010 != 0 { "x" } else { "-" },
-        if mode & 0o004 != 0 { "r" } else { "-" },
-        if mode & 0o002 != 0 { "w" } else { "-" },
-        if mode & 0o001 != 0 { "x" } else { "-" },
-    );
-    if mode & 0o1000 != 0 {
-        if mode & 0o001 != 0 {
-            perms.pop(); // Remove x 
-            perms.push('t'); // Add 't' for sticky bit with execute permission
-        } else {
-            perms.pop();
-            perms.push('T'); // Add 'T' for sticky bit without execute permission
-        }
-    }
+
     if has_acl(path) {
-        perms.push('+');
+        res.push('+');
     }
 
     let nlink = meta_ref.nlink();
@@ -424,7 +330,7 @@ fn print_ls_info(path: &PathBuf, metadata: &fs::Metadata, classify: bool, displa
                         target_name.push('/');
                     } else if target_meta.permissions().mode() & 0o111 != 0 {
                         target_name.push('*');
-                    }else if target_meta.file_type().is_fifo() {
+                    } else if target_meta.file_type().is_fifo() {
                         target_name.push('|');
                     } else if target_meta.file_type().is_socket() {
                         target_name.push('=');
@@ -434,8 +340,8 @@ fn print_ls_info(path: &PathBuf, metadata: &fs::Metadata, classify: bool, displa
 
             name.push_str(&format!(" -> {}", target_name));
         }
-    } 
-    if classify && !ft.is_symlink(){
+    }
+    if classify && !ft.is_symlink() {
         if ft.is_dir() {
             name.push('/');
         } else if ft.is_file() && mode & 0o111 != 0 {
@@ -446,19 +352,7 @@ fn print_ls_info(path: &PathBuf, metadata: &fs::Metadata, classify: bool, displa
             name.push('=');
         }
     }
-    /*
-    if classify {
-        if metadata.file_type().is_symlink() {
-            name.push('@');
-        } else if ft.is_dir() {
-            name.push('/');
-        } else if mode & 0o111 != 0 {
-            name.push('*');
-        }
-    }
 
-
-    */
     let user_name = get_user_by_uid(uid)
         .map_or_else(|| uid.to_string(), |user| user.name().display().to_string());
 
@@ -471,8 +365,7 @@ fn print_ls_info(path: &PathBuf, metadata: &fs::Metadata, classify: bool, displa
     let size_or_dev = if ft.is_char_device() || ft.is_block_device() {
         //Returns a u64 called the raw device ID,
         let rdev = metadata.rdev();
-        // Major number
-        // Identifies the driver class that handles this type of device.
+        //- Major number : Identifies the driver class that handles this type of device.
         // The kernel uses it to figure out which driver should process reads/writes for this device.
         //Minor number : Identifies the specific device instance within that driver.
         //major → which driver, minor → which device managed by that driver.
@@ -482,11 +375,65 @@ fn print_ls_info(path: &PathBuf, metadata: &fs::Metadata, classify: bool, displa
     };
 
     println!(
-        "{}{:<10} {:>3} {:<8} {:<10} {} {} {}",
-        file_type, perms, nlink, user_name, group_name, size_or_dev, time_str, name
+        "{:<12} {:>2} {:<8} {:<10} {} {} {}",
+        res, nlink, user_name, group_name, size_or_dev, time_str, name
     );
 }
 
+// helpers
+//check a file has extra permissions
+pub fn has_acl(path: &Path) -> bool {
+    //POSIX, or Portable Operating System Interface, is a family of standards
+    list(path)
+        .map(|mut attrs| attrs.any(|a| a == "system.posix_acl_access"))
+        .unwrap_or(false)
+}
+
+// the total number
+fn print_total(entries: &[(String, Metadata)]) {
+    let mut total_blocks: u64 = 0;
+
+    for (_, metadata) in entries.iter() {
+        if metadata.file_type().is_dir() || metadata.file_type().is_file() {
+            total_blocks += metadata.blocks();
+        }
+    }
+    println!("total : {}", total_blocks / 2);
+}
+
+//sortting
+fn sort_key(name: &str) -> String {
+    name.trim_start_matches(|c: char| !c.is_alphanumeric())
+        .to_lowercase()
+}
+
+pub fn sort_ls_items(long_items: &mut Vec<(String, Metadata)>) {
+    long_items.sort_by(|a, b| {
+        let a_name = &a.0;
+        let b_name = &b.0;
+
+        // "." and ".." always first
+        if a_name == "." {
+            return Ordering::Less;
+        }
+        if b_name == "." {
+            return Ordering::Greater;
+        }
+        if a_name == ".." {
+            return Ordering::Less;
+        }
+        if b_name == ".." {
+            return Ordering::Greater;
+        }
+
+        let ka = sort_key(a_name);
+        let kb = sort_key(b_name);
+
+        ka.cmp(&kb)
+    });
+}
+
+// add single quotes to char named files
 fn add_quotes(name: &str) -> bool {
     if name == "." || name == ".." || name == "./" || name == "../" {
         return false;

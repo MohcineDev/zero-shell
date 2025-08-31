@@ -1,3 +1,5 @@
+use std::env;
+
 use crate::helpers::*;
 
 #[derive(Debug)]
@@ -20,11 +22,13 @@ impl Input {
     }
 
     pub fn parse(input: &str) -> Vec<String> {
+        let default = env::var("HOME").unwrap_or("/home".to_string());
+        
         if quotes_count(input).0 < 2 && quotes_count(input).1 < 2 {
             return input
                 .split(' ')
                 .filter(|s| !s.trim().is_empty())
-                .map(|s| String::from(s.trim_matches(['\n', '\'', '\"'])))
+                .map(|s| String::from(s.trim_matches(['\n', '\'', '\"']).replacen('~',&default , 1)))
                 .collect();
         }
 
@@ -36,6 +40,7 @@ impl Input {
         let mut single_q_found: bool = false;
         let mut space_found: bool = false;
 
+        
         for c in input.chars() {
             if single_q == 0 && double_q == 0 && c == ' ' {
                 space_found = true
@@ -116,7 +121,7 @@ impl Input {
         if !word.trim().is_empty() {
             words.push(word.trim().to_string());
         }
-
+        
         words
     }
 }

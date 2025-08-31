@@ -12,7 +12,7 @@ pub fn cd(args: &Vec<String>) {
     let dist = args.get(0).map(|s| s.as_str());
 
     let curr = get_current_dir();
-    let default = env::var("HOME").unwrap_or("/home".to_string());
+   let default = env::var("HOME").unwrap_or("/home".to_string());
 
     let target = match dist {
         None => default,
@@ -25,14 +25,14 @@ pub fn cd(args: &Vec<String>) {
             Err(_) => default,
             //cd: OLDPWD not set
         },
-        Some(target) if target.starts_with("~") => {
-            let home = default;
-            if target == "~" {
-                home
-            } else {
-                format!("{}{}", home, &target[1..])
-            }
-        }
+        // Some(target) if target.starts_with("~") => {
+        //     let home = default;
+        //     if target == "~" {
+        //         home
+        //     } else {
+        //         format!("{}{}", home, &target[1..])
+        //     }
+        // }
         Some(target) => target.to_string(),
     };
     //get current

@@ -65,19 +65,38 @@ The inode table stores all the metadata & block addresses.
 The directory file is just a mapping from names to inode numbers
 
 
+    // let file_type = if ft.is_symlink() {
+    //     'l'
+    // } else if ft.is_dir() {
+    //     'd'
+    // } else if ft.is_char_device() {
+    //     //-Real hardware devices : /dev/ttyS0 → serial port hardware // Keyboard, mouse, serial port
+    //     //Virtual / pseudo devices  : dev/random → kernel’s random number generator
+    //     'c'
+    // } else if ft.is_block_device() {
+    //     //Used for devices that work in blocks (sectors), like disks
+    //     //Supports buffered access (reading/writing chunks).
+    //     // - USB storage → /dev/sdb, /dev/sdb1
+    //     'b'
+    // } else if ft.is_fifo() {
+    //     //It’s a special file that lets processes communicate with each other:
+    //     // One process writes data to the FIFO.
+    //     // Another process reads the data in the same order it was written (queue-like behavior).
+    //     'p'
+    // } else if ft.is_socket() {
+    //     //inter-process communication (IPC) Like TCP/IP sockets, but only work locally on the machine
+    //     's'
+    // } else {
+    //     '-'
+    // };
+    
+
 ls /usr/bin -Fla
 ls  /dev -la
 ls /usr/bin -l
 
+ ls ~  
+ 
 total
 format
 echo
-nitctl|
-drwxr-xr-x   4 root    root             460 Aug 27 14:23 input/
-crw-r--r--   1 root    root        1,    11 Aug 27 14:23 kmsg
-crw-rw----+  1 root    kvm        10,   232 Aug 27 14:23 kvm
-lrwxrwxrwx   1 root    root              28 Aug 27 14:23 log -> /run/systemd/journal/dev-log=
-
-///
-drwxrwxrwt   2 root    root              40 Aug 27 14:23 mqueue/
-crw-------   1 root    root       90,     0 Aug 27 14:23 m

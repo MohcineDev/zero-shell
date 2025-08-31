@@ -1,15 +1,15 @@
 use std::str::FromStr;
-
+ 
 pub mod cat;
 pub mod cd;
 pub mod cp;
 pub mod echo;
-pub mod exit;
-pub mod ls;
+pub mod exit; 
 pub mod mkdir;
 pub mod mv;
 pub mod pwd;
 pub mod rm;
+pub mod ls;
 
 use crate::args::*;
 
