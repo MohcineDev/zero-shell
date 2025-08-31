@@ -5,10 +5,12 @@ pub fn echo(args: &Vec<String>) {
         .collect::<Vec<_>>()
         .join(" ");
 
-    println!(
-        "{}",
-        raw.replace("\\n", "\n")
-            .replace("\\t", "\t")
-            .replace("\\r", "\r")
-    );
+    // println!(
+    //     "{}",
+    //     raw.replace("\\n", "\n")
+    //         .replace("\\t", "\t")
+    //         .replace("\\r", "\r")
+    // );
+
+    println!("{}", raw);
 }

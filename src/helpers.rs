@@ -56,3 +56,36 @@ pub fn current_dir_name() -> String {
         None => "/".to_string(),
     }
 }
+
+pub fn count_backslashes(s: &str) -> usize {
+    let mut count: usize = 0;
+    for c in s.chars() {
+        if c == '\\' {
+            count += 1;
+        }
+    }
+
+    count
+}
+
+pub fn trim_backslashes(s: &str) -> String {
+    let backslashes_count = count_backslashes(s);
+    let (single_q, double_q) = quotes_count(s);
+
+    if single_q == 0 && double_q == 0 && backslashes_count == 0 {
+        s.to_string()
+    } else {
+        if single_q == 2 {
+            println!("{:?}", (s, single_q, double_q, backslashes_count));
+            s.to_string()
+        } else {
+            if backslashes_count == 1 {
+                s.trim_matches('\\').to_string()
+            } else {
+                let temp = s.trim_matches('\\');
+                let backslashes = "\\".repeat((backslashes_count as f32 / 2.0).round() as usize);
+                format!("{}{}", backslashes, temp)
+            }
+        }
+    }
+}
