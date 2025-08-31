@@ -196,7 +196,10 @@ pub fn ls(args: &Vec<String>) {
 
                 ka.cmp(&kb)
             });
-            print_entries(list);
+            if !list.is_empty() {
+                print_entries(list);
+            }
+        
         }
     }
 }
@@ -210,11 +213,7 @@ fn print_entries(entries: Vec<String>) {
     } else {
         80
     };
-
-    if entries.is_empty() {
-        return;
-    }
-
+ 
     let n = entries.len();
     let mut number_row = n;
     let mut number_col = 1;
@@ -317,10 +316,10 @@ fn print_ls_info(path: &PathBuf, metadata: &fs::Metadata, classify: bool, displa
                         target_name.push('/');
                     } else if target_meta.permissions().mode() & 0o111 != 0 {
                         target_name.push('*');
-                    } else if target_meta.file_type().is_fifo() {
-                        target_name.push('|');
+                    } else if target_meta.file_type().is_fifo() {//known as a named pipe
+                        target_name.push('|');//FIFO has no permanent content on the disk; it's a temporary buffer in memory.
                     } else if target_meta.file_type().is_socket() {
-                        target_name.push('=');
+                        target_name.push('=');// used for network communication, where they serve as endpoints for sending and receiving data over a network
                     }
                 }
             }
@@ -331,11 +330,12 @@ fn print_ls_info(path: &PathBuf, metadata: &fs::Metadata, classify: bool, displa
     if classify && !ft.is_symlink() {
         if ft.is_dir() {
             name.push('/');
-        } else if ft.is_file() && mode & 0o111 != 0 {
+        } else if ft.is_file() && mode & 0o111 != 0 { // if ex
             name.push('*');
-        } else if ft.is_fifo() {
+        } else if ft.is_fifo() { 
+            
             name.push('|');
-        } else if ft.is_socket() {
+        } else if ft.is_socket() { 
             name.push('=');
         }
     }
@@ -360,13 +360,15 @@ fn print_ls_info(path: &PathBuf, metadata: &fs::Metadata, classify: bool, displa
     } else {
         format!("{:>8}", size)
     };
-//-rwxr-xr-x    1 root     root      1062488 Jun 13  2024 zstd*
-
+ 
     println!(
         "{:<11} {:>3} {:<3} {:<8} {} {} {}",
         res, nlink, user_name, group_name, size_or_dev, time_str, name
     );
 }
+
+
+
 
 // HELPERZZ
 
@@ -384,43 +386,14 @@ fn print_total(entries: &[(String, Metadata)]) {
 
     for (_, metadata) in entries.iter() {
         if metadata.file_type().is_dir() || metadata.file_type().is_file() {
+            //This function retrieves the number of disk blocks allocated to the specific file or directory
             total_blocks += metadata.blocks();
         }
     }
     println!("total {}", total_blocks / 2);
 }
 
-//sortting
-// fn sort_key(name: &str) -> String {
-//     name.trim_start_matches(|c: char| !c.is_alphanumeric())
-//         .to_lowercase()
-// }
-
-// pub fn sort_ls_items(long_items: &mut Vec<(String, Metadata)>) {
-//     long_items.sort_by(|a, b| {
-//         let a_name = &a.0;
-//         let b_name = &b.0;
-
-//         // "." and ".." always first
-//         if a_name == "." {
-//             return Ordering::Less;
-//         }
-//         if b_name == "." {
-//             return Ordering::Greater;
-//         }
-//         if a_name == ".." {
-//             return Ordering::Less;
-//         }
-//         if b_name == ".." {
-//             return Ordering::Greater;
-//         }
-
-//         let ka = sort_key(a_name);
-//         let kb = sort_key(b_name);
-
-//         ka.cmp(&kb)
-//     });
-// }
+//sortting 
 
 
 fn sort_key(name: &str) -> &str {

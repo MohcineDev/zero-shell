@@ -9,7 +9,7 @@ pub fn cat(paths: &Vec<String>) {
     }
 
     for path in paths {
-        if path.trim() == "-" {
+        if path.trim() == "-" || path.trim() == "--" {
             open_loop();
             continue;
         }
