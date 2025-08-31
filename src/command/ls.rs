@@ -52,7 +52,7 @@ pub fn ls(args: &Vec<String>) {
             println!("{}:", path.display().to_string());
             // println!("{}:", path.display().to_string().trim_end_matches('"'));
         }
-         let mut metadata;
+        let metadata;
         if long_fmt {
             metadata = match fs::symlink_metadata(&path) {
                 Ok(m) => m,
@@ -63,12 +63,11 @@ pub fn ls(args: &Vec<String>) {
                 }
             };
         } else {
-             metadata = match fs::metadata(&path) {
+            metadata = match fs::metadata(&path) {
                 Ok(m) => m,
                 Err(err) => {
                     eprintln!("ls: {}: {}", path.display().to_string(), err);
-                    continue;
-                    // return;
+                    continue; 
                 }
             };
         }
@@ -132,12 +131,11 @@ pub fn ls(args: &Vec<String>) {
          */
         for entry in entries {
             if let Ok(entry) = entry {
-                let file_name = entry.file_name();
-                let file_name_str = file_name.display().to_string();
-                if file_name_str == "." || file_name_str == ".." {
+                let file_name = entry.file_name().display().to_string(); 
+                if file_name == "." || file_name == ".." {
                     continue;
                 }
-                // if !show_all && file_name_str.starts_with('.') {
+                // if !show_all && file_name.starts_with('.') {
                 //     continue;
                 // }
 
@@ -145,16 +143,14 @@ pub fn ls(args: &Vec<String>) {
                     Ok(m) => m,
                     Err(_) => continue,
                 };
-                long_items_total.push((file_name_str.clone(), metadata.clone()));
+                long_items_total.push((file_name.clone(), metadata.clone()));
                 if long_fmt {
-                    if show_all || !file_name_str.starts_with('.') {
-                        long_items.push((file_name_str, metadata));
-                    }
-                    // long_items.push((file_name_str.clone(), metadata.clone()));
-                    // long_items_total.push((file_name_str, metadata));
+                    if show_all || !file_name.starts_with('.') {
+                        long_items.push((file_name, metadata));
+                    } 
                 } else {
-                    if show_all || !file_name_str.starts_with('.') {
-                        let mut name = file_name_str.to_string();
+                    if show_all || !file_name.starts_with('.') {
+                        let mut name = file_name.to_string();
                         if classify {
                             if metadata.is_dir() {
                                 name.push('/');
@@ -182,8 +178,7 @@ pub fn ls(args: &Vec<String>) {
                             }
                         }
                         list.push(name);
-                    }
-                    // print!("{}", file_name_str)
+                    } 
                 }
             }
         }
@@ -380,7 +375,9 @@ fn print_ls_info(path: &PathBuf, metadata: &fs::Metadata, classify: bool, displa
     );
 }
 
-// helpers
+
+// HELPERZZ
+
 //check a file has extra permissions
 pub fn has_acl(path: &Path) -> bool {
     //POSIX, or Portable Operating System Interface, is a family of standards

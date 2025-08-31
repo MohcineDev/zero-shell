@@ -100,9 +100,8 @@ pub fn process_command(input: &str) {
         Ok(Command::Cp(paths)) => cp(&paths),
         Ok(Command::Echo(args)) => echo(&args),
         Ok(Command::Cat(paths)) => cat(&paths),
-        Ok(Command::Cd(args)) => cd(&args),
-Ok(Command::Ls(args)) => ls(&args),
-        // Ok(Command::Empty) => {}
+        Ok(Command::Cd(args)) => cd(&args), 
+        Ok(Command::Ls(args)) => ls(&args), 
         Err(err) => println!("Error: {}", err),
     }
 }

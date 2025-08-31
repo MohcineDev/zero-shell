@@ -554,6 +554,7 @@ dependencies = [
  "libc",
  "nix",
  "pathbuf",
+ "shlex",
  "terminal_size",
  "users",
  "xattr",
