@@ -10,7 +10,7 @@ pub fn cp(paths: &Vec<String>) {
     let dist_path = Path::new(dist.trim());
     let is_dir = dist_path.is_dir();
 
-    if src.len() >= 2 && src.iter().map(Path::new).all(|p| !p.is_dir()) {
+    if src.len() >= 2 && src.iter().map(Path::new).all(|p| !p.is_dir()) && !is_dir {
         eprintln!("Error: copying files {:?} is not a directory", dist_path);
         return;
     }
