@@ -28,7 +28,7 @@ impl Input {
             return input
                 .split(' ')
                 .filter(|s| !s.trim().is_empty())
-                .map(|s| String::from(s.trim_matches(['\n', '\'', '\"']).replacen('~',&default , 1)))
+                .map(|s| String::from(trim_backslashes(s.trim_matches(['\n', '\'', '\"'])).replacen('~',&default , 1)))
                 .collect();
         }
 
@@ -66,7 +66,7 @@ impl Input {
 
             if space_found {
                 if !word.trim().is_empty() {
-                    words.push(String::from(word.trim()));
+                    words.push(trim_backslashes(word.trim()));
                     word = String::new();
                 }
 
@@ -78,8 +78,8 @@ impl Input {
             }
 
             if single_q_found {
-                let temp = word
-                    .trim()
+                let temp = trim_backslashes(word
+                    .trim())
                     .split('\'')
                     .map(String::from)
                     .collect::<Vec<String>>()
@@ -98,8 +98,8 @@ impl Input {
             }
 
             if double_q_found {
-                let temp = word
-                    .trim()
+                let temp = trim_backslashes(word
+                    .trim())
                     .split('"')
                     .map(String::from)
                     .collect::<Vec<String>>()
@@ -119,7 +119,7 @@ impl Input {
         }
 
         if !word.trim().is_empty() {
-            words.push(word.trim().to_string());
+            words.push(trim_backslashes(word.trim()));
         }
         
         words

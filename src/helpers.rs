@@ -69,6 +69,10 @@ pub fn count_backslashes(s: &str) -> usize {
 }
 
 pub fn trim_backslashes(s: &str) -> String {
+    if has_backslash(s) {
+        return replace_backslash(s);
+    }
+
     let backslashes_count = count_backslashes(s);
     let (single_q, double_q) = quotes_count(s);
 
@@ -76,16 +80,68 @@ pub fn trim_backslashes(s: &str) -> String {
         s.to_string()
     } else {
         if single_q == 2 {
-            println!("{:?}", (s, single_q, double_q, backslashes_count));
             s.to_string()
         } else {
-            if backslashes_count == 1 {
-                s.trim_matches('\\').to_string()
+            if double_q == 2 && backslashes_count == 1 {
+                s.to_string()
             } else {
-                let temp = s.trim_matches('\\');
-                let backslashes = "\\".repeat((backslashes_count as f32 / 2.0).round() as usize);
-                format!("{}{}", backslashes, temp)
+                if backslashes_count == 1 {
+                    s.trim_matches('\\').to_string()
+                } else {
+                    let temp = s.trim_matches('\\');
+                    let backslashes = "\\".repeat((backslashes_count as f32 / 2.0) as usize);
+                    format!("{}{}", backslashes, temp)
+                }
             }
         }
     }
+}
+
+pub fn has_backslash(s: &str) -> bool {
+    match s.find('\\') {
+        Some(i) => {
+            if i != 0 {
+                true
+            } else {
+                false
+            }
+        }
+        None => false,
+    }
+}
+
+pub fn replace_backslash(s: &str) -> String {
+    let mut back_slash = String::new();
+
+    for i in s.chars() {
+        if i == '\\' {
+            back_slash.push('\\')
+        }
+    }
+
+    let temp = back_slash.clone();
+
+    let backslashes_count = count_backslashes(s);
+    let (single_q, double_q) = quotes_count(s);
+
+    if single_q == 0 && double_q == 0 && backslashes_count == 0 {
+        back_slash = back_slash.to_string()
+    } else {
+        if single_q == 2 {
+            back_slash = back_slash.to_string()
+        } else {
+            if double_q == 2 && backslashes_count == 1 {
+                back_slash = back_slash.to_string()
+            } else {
+                if backslashes_count == 1 {
+                    back_slash = back_slash.trim_matches('\\').to_string()
+                } else {
+                    let backslashes = "\\".repeat((backslashes_count as f32 / 2.0) as usize);
+                    back_slash = format!("{}{}", backslashes, back_slash.trim_matches('\\'))
+                }
+            }
+        }
+    }
+
+    s.replace(&temp, &back_slash)
 }

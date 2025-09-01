@@ -7,13 +7,7 @@ pub fn echo(args: &Vec<String>) {
 
     println!("{}", raw);
 
-    // println!(
-    //     "{}",
-    //     raw.replace("\\n", "\n")
-    //         .replace("\\t", "\t")
-    //         .replace("\\r", "\r")
-    // );
-
+  
     //     let raw = args
     //     .iter()
     //     .map(|arg| arg.trim_matches(['\'', '\"']))
