@@ -1,5 +1,5 @@
 use std::str::FromStr;
- 
+
 pub mod cat;
 pub mod cd;
 pub mod cp;
@@ -13,6 +13,7 @@ pub mod ls;
 
 use crate::args::*;
 
+// Enum for supported commands
 #[derive(Debug)]
 pub enum Command {
     Pwd,
@@ -25,13 +26,13 @@ pub enum Command {
     Cp(Vec<String>),
     Rm(Vec<String>),
     Mv(Vec<String>),
-    // Empty,
 }
 
 impl FromStr for Command {
     type Err = String;
+
     fn from_str(input: &str) -> Result<Self, Self::Err> {
-        let args = Input::new(String::from(input));
+        let args = Input::new(String::from(input)); // Parse input
 
         match args.command.as_str() {
             "exit" => Ok(Command::Exit),
@@ -44,32 +45,28 @@ impl FromStr for Command {
                 if args.args.len() >= 2 {
                     Ok(Command::Cp(args.args))
                 } else {
-                    Err(format!(
-                        "cp command requires at least 2 arguments src path and sitination path"
-                    ))
+                    Err("cp command requires at least 2 arguments".to_string())
                 }
             }
             "rm" => {
-                if args.args.len() != 0 {
+                if !args.args.is_empty() {
                     Ok(Command::Rm(args.args))
                 } else {
-                    Err(format!("rm command requires at least one argument"))
+                    Err("rm command requires at least one argument".to_string())
                 }
             }
             "mv" => {
                 if args.args.len() >= 2 {
                     Ok(Command::Mv(args.args))
                 } else {
-                    Err(format!(
-                        "mv command requires at least 2 arguments src path and sitination path"
-                    ))
+                    Err("mv command requires at least 2 arguments".to_string())
                 }
             }
             "mkdir" => {
-                if args.args.len() != 0 {
+                if !args.args.is_empty() {
                     Ok(Command::Mkdir(args.args))
                 } else {
-                    Err(format!("mkdir command requires an argument"))
+                    Err("mkdir command requires an argument".to_string())
                 }
             }
             _ => Err(format!("Command '{}' not found", args.command)),

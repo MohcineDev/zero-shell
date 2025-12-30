@@ -1,21 +1,19 @@
 use ctrlc;
 use zero_shell::*;
 
-// zid hada f toml rah gla3to dali des errors
-// users = "0.11.0"
-
 fn main() {
-    // /ctrl+c
+    // handle for Ctrl+C to print an empty line and then show the prompt again
     let _ = ctrlc::set_handler(move || {
         println!("");
-        print_propmt(&format!("$ "))
-        // print_propmt(&format!("~{} $ ", current_dir_name()))
+        print_propmt(&format!("$ ")) // Show prompt again after Ctrl+C
     });
 
+    // Print a welcome message when the shell starts
     print_welcome_msg();
+
+    // Start the command loop
     loop {
-        //   print_propmt();
-        let input = read_input();
-        process_command(&input);
+        let input = read_input(); // Read input from user
+        process_command(&input);  // Process the entered command
     }
 }

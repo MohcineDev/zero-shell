@@ -1,42 +1,51 @@
 use std::path::PathBuf;
 
+// Removes files or directories based on arguments
 pub fn rm(args: &Vec<String>) {
-    // /may be later handle multiple files
-
+    // Check if arguments are provided
     if args.is_empty() {
         println!("rm: missing operand");
         return;
     }
-    let mut recursive = false;
-    let mut operands = Vec::new();
 
+    let mut recursive = false; // Flag for recursive removal
+    let mut operands = Vec::new(); // Files/dirs to remove
+
+    // Parse options and operands
     for arg in args {
         if arg.starts_with("-") {
             if arg != "-r" {
-                println!("rm: invalid option -- {:?}", arg);
+                println!("rm: invalid option -- {:?}", arg); // Handle invalid options
                 return;
             } else if arg == "-r" {
-                recursive = true;
+                recursive = true; // Enable recursive removal
                 continue;
             }
         } else {
-            operands.push(arg);
+            operands.push(arg); // Add operand (file/dir) to list
         }
     }
+
+    // If no files/dirs to remove, print error
     if operands.is_empty() {
         println!("rm: missing operand");
         return;
     }
+
+    // Handle recursive removal
     if recursive {
         for arg in operands {
+            // Skip dangerous directories
             if arg == "." || arg == ".." || arg == "./" || arg == "../" {
                 eprintln!("rm refusing to remove '.' or '..' directory: skipping '.'");
                 continue;
             }
+
             let path = PathBuf::from(arg);
-            //Returns true if the path exists on disk and is pointing at a directory.
             let is_dir = path.is_dir();
             let is_file = path.is_file();
+
+            // Get metadata of the path
             let metadata = match std::fs::symlink_metadata(&path) {
                 Ok(v) => v,
                 Err(_) => {
@@ -48,6 +57,7 @@ pub fn rm(args: &Vec<String>) {
                 }
             };
 
+            // Handle symlink removal
             if metadata.file_type().is_symlink() {
                 match std::fs::remove_file(&path) {
                     Ok(_) => continue,
@@ -57,6 +67,7 @@ pub fn rm(args: &Vec<String>) {
                 }
             }
 
+            // Handle file or directory removal
             if is_file {
                 if let Err(err) = std::fs::remove_file(&path) {
                     eprintln!("rm: failed to remove '{}': {}", arg, err);
@@ -67,12 +78,11 @@ pub fn rm(args: &Vec<String>) {
                     eprintln!("rm: failed to remove '{}': {}", arg, er);
                 }
             } else {
-                //In shells, errors should always go to stderr
                 eprintln!("rm: cannot remove '{}': No such file or directory", arg);
             }
         }
     } else {
-        //without -r
+        // Handle non-recursive removal
         for arg in operands {
             let path = PathBuf::from(arg);
             let is_dir = path.is_dir();
@@ -89,6 +99,7 @@ pub fn rm(args: &Vec<String>) {
                 }
             };
 
+            // Handle symlink removal
             if metadata.file_type().is_symlink() {
                 match std::fs::remove_file(&path) {
                     Ok(_) => continue,
@@ -98,16 +109,9 @@ pub fn rm(args: &Vec<String>) {
                 }
             }
 
+            // Handle directory and file removal
             if is_dir {
                 eprintln!("rm: cannot remove '{}': Is a directory", arg);
             } else if is_file {
                 if let Err(err) = std::fs::remove_file(&path) {
-                    eprintln!("rm: failed to remove '{}': {}", arg, err);
-                }
-            } else {
-                //if !is_dir && !is_file {
-                eprintln!("rm: cannot remove '{}': No such file or directory", arg);
-            }
-        }
-    }
-}
+                    eprintln!("rm: failed to remove '{}

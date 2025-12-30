@@ -7,17 +7,5 @@ pub fn echo(args: &Vec<String>) {
 
     println!("{}", raw);
 
-  
-    //     let raw = args
-    //     .iter()
-    //     .map(|arg| arg.trim_matches(['\'', '\"']))
-    //     .collect::<Vec<_>>()
-    //     .join(" ");
-
-    // let mut _output = String::new();
-    // let out = raw
-    //     .replace("\\n", "\n")
-    //     .replace("\\t", "\t")
-    //     .replace("\\r", "\r");
-    // println!("{}", out);
+   
 }

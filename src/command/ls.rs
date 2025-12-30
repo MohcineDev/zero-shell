@@ -1,4 +1,3 @@
-// src/ls.rs
 use chrono::{DateTime, Datelike, Local};
 use colored::Colorize;
 use nix::sys::stat::{major, minor};
@@ -12,6 +11,7 @@ use terminal_size::{Width, terminal_size};
 use users::{get_group_by_gid, get_user_by_uid};
 use xattr::list;
 
+// Main function to list directory contents with various options
 pub fn ls(args: &Vec<String>) {
     let mut show_all = false; // -- -a
     let mut long_fmt = false; // -l
@@ -36,10 +36,13 @@ pub fn ls(args: &Vec<String>) {
             paths.push(PathBuf::from(arg));
         }
     }
-    // no path use .
+
+    // Default path is current directory
     if paths.is_empty() {
         paths.push(PathBuf::from("."));
     }
+
+    // Iterate over each provided path
     for path in paths.clone() {
         let mut list: Vec<String> = Vec::new();
         let mut long_items = Vec::new();
@@ -48,6 +51,7 @@ pub fn ls(args: &Vec<String>) {
         if paths.len() > 1 {
             println!("{}:", path.display().to_string());
         }
+
         let metadata;
         if long_fmt {
             metadata = match fs::symlink_metadata(&path) {
@@ -55,7 +59,6 @@ pub fn ls(args: &Vec<String>) {
                 Err(err) => {
                     eprintln!("ls: {}: {}", path.display().to_string(), err);
                     continue;
-                    // return;
                 }
             };
         } else {
@@ -67,16 +70,18 @@ pub fn ls(args: &Vec<String>) {
                 }
             };
         }
-        //   a symlink
+
+        // Handle symlink
         if metadata.file_type().is_symlink() {
             if long_fmt {
                 print_ls_info(&path, &metadata, classify, &path.display().to_string());
             } else {
                 println!("{}", path.display());
             }
-            continue; // don't follow the symlink
+            continue; // Don't follow the symlink
         }
-        // // file
+
+        // Handle file
         if metadata.is_file() {
             if long_fmt {
                 print_ls_info(&path, &metadata, classify, &path.display().to_string());
@@ -86,7 +91,7 @@ pub fn ls(args: &Vec<String>) {
             continue;
         }
 
-        // Returns an iterator over the entries within a directory.
+        // Handle directories
         let entries = match fs::read_dir(path.display().to_string()) {
             Ok(e) => e,
             Err(err) => {
@@ -94,7 +99,8 @@ pub fn ls(args: &Vec<String>) {
                 return;
             }
         };
-        //push . & .. for total count
+
+        // Handle '.' and '..' entries
         if let Ok(meta) = std::fs::symlink_metadata(path.join(".")) {
             long_items_total.push(("./".to_string(), meta));
         }
@@ -102,42 +108,21 @@ pub fn ls(args: &Vec<String>) {
             long_items_total.push(("../".to_string(), meta));
         }
 
-        if show_all && classify {
-            list.push("./".to_string());
-            list.push("../".to_string());
-
-            if let Ok(meta) = std::fs::symlink_metadata(path.join(".")) {
-                long_items.push((".".to_string(), meta));
-            }
-            if let Ok(meta) = std::fs::symlink_metadata(path.join("..")) {
-                long_items.push(("..".to_string(), meta));
-            }
-        } else if show_all {
-            list.push(".".to_string());
-            list.push("..".to_string());
-            if let Ok(meta) = std::fs::symlink_metadata(path.join(".")) {
-                long_items.push((".".to_string(), meta));
-            }
-            if let Ok(meta) = std::fs::symlink_metadata(path.join("..")) {
-                long_items.push(("..".to_string(), meta));
-            }
-        }
-
+        // Add entries to list
         for entry in entries {
             if let Ok(entry) = entry {
                 let file_name = entry.file_name().display().to_string();
                 if file_name == "." || file_name == ".." {
                     continue;
                 }
-                // if !show_all && file_name.starts_with('.') {
-                //     continue;
-                // }
 
                 let metadata = match fs::symlink_metadata(entry.path()) {
                     Ok(m) => m,
                     Err(_) => continue,
                 };
                 long_items_total.push((file_name.clone(), metadata.clone()));
+
+                // Handle long format
                 if long_fmt {
                     if show_all || !file_name.starts_with('.') {
                         long_items.push((file_name, metadata));
@@ -148,22 +133,9 @@ pub fn ls(args: &Vec<String>) {
                         if classify {
                             if metadata.is_dir() {
                                 name.push('/');
-                            //mode = permission
-                            //0o755 → rwxr-xr-x
-                            //0o644 → rw-r--r--
-
-                            /*
-                            0o001 → "others can execute"
-                            0o010 → "group can execute"
-                            0o100 → "owner can execute"
-                                                         */
-                            //0o111 → octal mask ---x--x--x → execute bits for user, group, others.
-                            //bitwise & : compares each pair of corresponding bits from the two numbers.
                             } else if metadata.file_type().is_symlink() {
                                 name.push('@');
                             } else if metadata.permissions().mode() & 0o111 != 0 {
-                                //checks “does this file have any execute permissions (owner, group, or others)”
-                                // /means there is an exec permission =+> it's an executalble file 755
                                 name.push('*');
                             } else if metadata.file_type().is_fifo() {
                                 name.push('|');
@@ -177,6 +149,7 @@ pub fn ls(args: &Vec<String>) {
             }
         }
 
+        // Print long format information
         if long_fmt {
             if show_all {
                 print_total(&long_items_total);
@@ -189,7 +162,6 @@ pub fn ls(args: &Vec<String>) {
                 print_ls_info(&path.join(&n), &m, classify, &n);
             }
         } else {
-            // list.sort();
             list.sort_by(|a, b| {
                 let ka = sort_key(a);
                 let kb = sort_key(b);
@@ -199,31 +171,27 @@ pub fn ls(args: &Vec<String>) {
             if !list.is_empty() {
                 print_entries(list);
             }
-        
         }
     }
 }
 
-// check if the The file has extended ACLs (Access Control Lists).
-// give another user which is not the wner of a file the permission to edit that file
-
+// Print list entries in a formatted manner
 fn print_entries(entries: Vec<String>) {
     let term_width: usize = if let Some((Width(w), _)) = terminal_size() {
         w as usize
     } else {
         80
     };
- 
+
     let n = entries.len();
     let mut number_row = n;
     let mut number_col = 1;
     let mut col_widths = vec![0];
 
-    // test how many rows i need to print the output
+    // Determine the best row/column configuration
     for rows in 1..=n {
         let cols = (n + rows - 1) / rows;
 
-        //n = 10 and rows = 3,  cols = ceil(10/3) = 4
         let mut widths = vec![0; cols];
         for c in 0..cols {
             for r in 0..rows {
@@ -234,7 +202,6 @@ fn print_entries(entries: Vec<String>) {
             }
         }
 
-        // total width
         let total: usize = widths.iter().map(|w| w + 4).sum();
         if total <= term_width {
             number_row = rows;
@@ -244,7 +211,7 @@ fn print_entries(entries: Vec<String>) {
         }
     }
 
-    // Print
+    // Print entries in a grid format
     for r in 0..number_row {
         for c in 0..number_col {
             let i = r + c * number_row;
@@ -261,12 +228,12 @@ fn print_entries(entries: Vec<String>) {
     }
 }
 
+// Print detailed file information
 fn print_ls_info(path: &PathBuf, metadata: &fs::Metadata, classify: bool, display_name: &str) {
     let link_meta_opt = fs::symlink_metadata(path).ok();
     let meta_ref = link_meta_opt.as_ref().unwrap_or(metadata);
 
     let ft = meta_ref.file_type();
-
     let modee = meta_ref.permissions();
     let s = format!("{:?}", modee);
     let mut res = s.split(' ').collect::<Vec<&str>>()[4]
@@ -274,7 +241,6 @@ fn print_ls_info(path: &PathBuf, metadata: &fs::Metadata, classify: bool, displa
         .to_string();
 
     let mode = meta_ref.permissions().mode();
-
     if has_acl(path) {
         res.push('+');
     }
@@ -303,7 +269,6 @@ fn print_ls_info(path: &PathBuf, metadata: &fs::Metadata, classify: bool, displa
     if ft.is_symlink() {
         if let Ok(target) = fs::read_link(path) {
             let mut target_name = target.display().to_string();
-
             if classify {
                 let target_path = if target.is_absolute() {
                     target.clone()
@@ -316,24 +281,23 @@ fn print_ls_info(path: &PathBuf, metadata: &fs::Metadata, classify: bool, displa
                         target_name.push('/');
                     } else if target_meta.permissions().mode() & 0o111 != 0 {
                         target_name.push('*');
-                    } else if target_meta.file_type().is_fifo() {//known as a named pipe
-                        target_name.push('|');//FIFO has no permanent content on the disk; it's a temporary buffer in memory.
+                    } else if target_meta.file_type().is_fifo() {
+                        target_name.push('|');
                     } else if target_meta.file_type().is_socket() {
-                        target_name.push('=');// used for network communication, where they serve as endpoints for sending and receiving data over a network
+                        target_name.push('=');
                     }
                 }
             }
-
             name.push_str(&format!(" -> {}", target_name));
         }
     }
+
     if classify && !ft.is_symlink() {
         if ft.is_dir() {
             name.push('/');
-        } else if ft.is_file() && mode & 0o111 != 0 { // if ex
+        } else if ft.is_file() && mode & 0o111 != 0 { // if executable
             name.push('*');
         } else if ft.is_fifo() { 
-            
             name.push('|');
         } else if ft.is_socket() { 
             name.push('=');
@@ -348,58 +312,45 @@ fn print_ls_info(path: &PathBuf, metadata: &fs::Metadata, classify: bool, displa
         |group| group.name().display().to_string(),
     );
 
-    //if it's a regumar file or device file
+    // Print the file details
     let size_or_dev = if ft.is_char_device() || ft.is_block_device() {
-        //Returns a u64 called the raw device ID,
         let rdev = metadata.rdev();
-        //- Major number : Identifies the driver class that handles this type of device.
-        // The kernel uses it to figure out which driver should process reads/writes for this device.
-        //Minor number : Identifies the specific device instance within that driver.
-        //major → which driver, minor → which device managed by that driver.
         format!("{:>3}, {:>3}", major(rdev), minor(rdev))
     } else {
         format!("{:>8}", size)
     };
- 
+
     println!(
         "{:<11} {:>3} {:<3} {:<8} {} {} {}",
         res, nlink, user_name, group_name, size_or_dev, time_str, name
     );
 }
 
-
-
-
-// HELPERZZ
-
-//check a file has extra permissions
+// Check if the file has extended ACLs
 pub fn has_acl(path: &Path) -> bool {
-    //POSIX, or Portable Operating System Interface, is a family of standards
     list(path)
         .map(|mut attrs| attrs.any(|a| a == "system.posix_acl_access"))
         .unwrap_or(false)
 }
 
-// the total number
+// Print total disk blocks used by files
 fn print_total(entries: &[(String, Metadata)]) {
     let mut total_blocks: u64 = 0;
 
     for (_, metadata) in entries.iter() {
         if metadata.file_type().is_dir() || metadata.file_type().is_file() {
-            //This function retrieves the number of disk blocks allocated to the specific file or directory
             total_blocks += metadata.blocks();
         }
     }
     println!("total {}", total_blocks / 2);
 }
 
-//sortting 
-
-
+// Sort files by their name
 fn sort_key(name: &str) -> &str {
     name.trim_start_matches(|c: char| !c.is_alphanumeric())
 }
 
+// Sort long items in ls output
 pub fn sort_ls_items(long_items: &mut Vec<(String, Metadata)>) {
     long_items.sort_by(|a, b| {
         let a_name = &a.0;
@@ -415,13 +366,13 @@ pub fn sort_ls_items(long_items: &mut Vec<(String, Metadata)>) {
             _ => {
                 let a_key = sort_key(a_name);
                 let b_key = sort_key(b_name);
-                
                 a_key.to_lowercase().cmp(&b_key.to_lowercase())
             }
         }
     });
 }
-// add single quotes to char named files
+
+// Add single quotes to file names with special characters
 fn add_quotes(name: &str) -> bool {
     if name == "." || name == ".." || name == "./" || name == "../" {
         return false;
